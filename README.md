@@ -26,7 +26,7 @@ nothing sent to Google.
 | --- | --- |
 | **Android** | [Releases](https://github.com/Gris-S/my-osm/releases) — install the APK directly |
 | **F-Droid** | Submitted ([merge request !49227](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/49227)), waiting for review. The build is reproducible: F-Droid will ship the very APK published here |
-| **Docker** | `ghcr.io/gris-s/my-osm:latest` — the web version for larger screens, see [docker/README.md](docker/README.md), including phone sync and HTTPS with Tailscale (optional) |
+| **Docker** | `ghcr.io/gris-s/my-osm:latest` — the web version for larger screens, see [docker/README.md](docker/README.md), including phone sync (scan a QR code to link the phone) and HTTPS with Tailscale (optional) |
 
 It is **alpha** software: it works, it is used daily, and it still changes.
 

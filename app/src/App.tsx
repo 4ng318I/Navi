@@ -6,6 +6,7 @@ import { PlaceSheet, type DetailsStatus } from "./components/PlaceSheet";
 import { ItineraryPanel } from "./components/ItineraryPanel";
 import { FirstRunNotice } from "./components/FirstRunNotice";
 import { firstRunSeen } from "./services/firstRun";
+import { pagePairing } from "./services/pairing";
 import { LocateButton } from "./components/LocateButton";
 import { AppMenu } from "./components/AppMenu";
 import { MapOptionsMenu } from "./components/MapOptionsMenu";
@@ -649,6 +650,10 @@ export default function App() {
     onRoute: (place) => handleRouteTo(place),
     onUnresolved: (text) => openWebSearch(text, (place) => handleSelectFromSearchOrMap(place)),
     onFile: openGeoFile,
+    onSync: (scanned) => {
+      setFirstRunOpen(false); // reviendra au prochain lancement
+      setPairing(scanned);
+    },
   });
 
   // Les points du fichier, posés comme des signets violets : les toucher ouvre
@@ -950,7 +955,8 @@ export default function App() {
   // La fenêtre d'accueil, au tout premier lancement. Le stockage n'est lu
   // **qu'une fois**, à l'initialisation : la relire à chaque rendu la ferait
   // disparaître au moment même où elle s'enregistre comme vue.
-  const [firstRunOpen, setFirstRunOpen] = useState(() => !firstRunSeen());
+  const [firstRunOpen, setFirstRunOpen] = useState(() => !firstRunSeen() && !pagePairing);
+  const [pairing, setPairing] = useState(pagePairing);
   // Voir `AppMenuProps.openApiSignal` : un compteur, pas un booléen.
   const [openApiSignal, setOpenApiSignal] = useState(0);
   // Les crédits des sources de carte. Ils ne barrent plus le bas de l'écran :
@@ -1188,6 +1194,7 @@ export default function App() {
             onAutoTheme={setAutoTheme}
             onOpenFile={openGeoFileText}
             openApiSignal={openApiSignal}
+            pairing={pairing}
           />
 
           {/* Les signets et les catégories **restent pendant une recherche

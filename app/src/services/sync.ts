@@ -423,14 +423,35 @@ function deviceName(): string {
   return `${browser === "Edg" ? "Edge" : browser === "OPR" ? "Opera" : browser} · ${/Android|Windows|Mac OS|Linux/.exec(agent)?.[0] ?? "?"}`;
 }
 
-/** L'adresse saisie, remise en forme ; `null` si elle n'est pas en `https://` (Android refuse le reste). */
-export function serverAddress(text: string): string | null {
+/** Ce qui ne se joint que depuis le même réseau : adresses privées (Tailscale compris) et noms sans domaine public. */
+const LOCAL_HOST =
+  /^(10|192\.168|169\.254|172\.(1[6-9]|2\d|3[01])|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.[\d.]+$|^\[(f[cd]|fe[89ab])|^[^.[]+$|\.(local|lan|home|internal|home\.arpa)$/;
+const LOOPBACK = /^(localhost|.+\.localhost|127\.[\d.]+|0\.0\.0\.0|\[::1?\])$/;
+
+const parseAddress = (text: string) => {
   try {
-    const url = new URL(/^[a-z]+:\/\//i.test(text.trim()) ? text.trim() : `https://${text.trim()}`);
-    return url.protocol === "https:" ? url.origin : null;
+    return new URL(/^[a-z]+:\/\//i.test(text.trim()) ? text.trim() : `http://${text.trim()}`);
   } catch {
     return null;
   }
+};
+
+/** « localhost » : la machine où l'on se trouve, jamais le serveur vu d'un téléphone. */
+export const isLoopback = (text: string) => LOOPBACK.test(parseAddress(text)?.hostname ?? "");
+
+/**
+ * L'adresse saisie, remise en forme ; `null` si l'on ne doit pas s'y lier.
+ *
+ * En clair (`http://`), **le réseau local seulement** : le manifeste Android
+ * autorise le clair partout, faute de savoir nommer une plage d'adresses. C'est
+ * donc ici que ça se refuse.
+ */
+export function serverAddress(text: string): string | null {
+  const url = parseAddress(text);
+  if (!url || LOOPBACK.test(url.hostname)) return null;
+  const local = LOCAL_HOST.test(url.hostname);
+  if (!/^[a-z]+:\/\//i.test(text.trim()) && !local) return parseAddress(`https://${text.trim()}`)?.origin ?? null;
+  return url.protocol === "https:" || (url.protocol === "http:" && local) ? url.origin : null;
 }
 
 export const syncStatus = (url: string) => call<{ state: "off" | "new" | "ready" }>(url, "status").then((res) => res.state);

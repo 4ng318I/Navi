@@ -2,7 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Aucune sauvegarde ni transfert des données (voir `res/xml/data_extraction_rules.xml`) :
-         Google ne doit rien recevoir de ce que l'application garde sur le téléphone. -->
+         Google ne doit rien recevoir de ce que l'application garde sur le téléphone.
+         Trafic en clair autorisé pour la seule synchronisation avec un serveur du réseau
+         local : Android ne sait pas nommer une plage d'adresses, c'est `serverAddress`
+         (`app/src/services/sync.ts`) qui refuse `http://` ailleurs. La page, elle, reste
+         tenue à `https:` par sa politique de contenu. -->
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -10,7 +14,8 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/AppTheme">
+        android:theme="@style/AppTheme"
+        android:usesCleartextTraffic="true">
 
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
@@ -39,6 +44,15 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="google.navigation" />
+            </intent-filter>
+
+            <!-- Le QR code de la synchronisation (`app/src/services/pairing.ts`) : la page du
+                 serveur ouvre l'application, qui demande confirmation. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="myosm-sync" />
             </intent-filter>
 
             <!-- Liens web de cartes. Android ne les confie à une application non vérifiée pour

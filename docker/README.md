@@ -51,12 +51,23 @@ change the same item, the latest change wins.
 1. Keep the `my-osm-data` volume of `compose.yaml`. Without a volume, sync stays off.
 2. Open the Docker version, **Menu › Sync › Turn on sync**. The first browser
    to do so is linked without a code: do it before exposing the server.
-3. **Add a device** shows an address and a code, valid once for 10 minutes. Enter
-   both in the app, **Menu › Sync**.
+3. **Add a device** shows a QR code, valid once for 10 minutes. Scan it with the
+   phone's camera, on the same Wi-Fi as the server: your server's page opens, then
+   **Open the app** and confirm. You can also type the address and the code in the
+   app, **Menu › Sync**.
 
-The Android app only accepts an `https://` address with a certificate the phone
-trusts. A self-signed one is refused. A reverse proxy with your own domain name
-works; without one, use Tailscale, below.
+At home, that is all: the app accepts a plain `http://` address **on your local
+network** (`192.168.x.x`, `10.x.x.x`, `nas.local`…). It syncs when you open it at
+home; away from home, changes wait on the phone. This traffic is not encrypted:
+someone already on your Wi-Fi could read it. Away from home, the phone may also try
+the same local address on another Wi-Fi.
+
+On the internet, only `https://` is accepted, with a certificate the phone trusts;
+a self-signed one is refused. To encrypt everything and sync from anywhere, use a
+reverse proxy with your own domain name or, without one, Tailscale, below.
+
+If the phone can't reach the server, check that the computer's firewall allows
+port 8080.
 
 Offline maps, API keys and settings are not synced. Data is stored unencrypted in
 the volume: back it up, and do not share it. If every linked device is lost,
@@ -85,8 +96,8 @@ While it is off, the app keeps your changes and sends them later.
    To avoid it: **Machines** page, menu of `my-osm`, **Disable key expiry**. A
    stolen key would then stay valid until you remove the device.
 6. On the phone, open `https://my-osm.<your tailnet>.ts.net` to check, then enter
-   that address in **Menu › Sync** with the code. Ignore the `http://` address the
-   Docker version may show next to the code.
+   that address in **Menu › Sync** with the code. If the computer is in the tailnet
+   too, open MY OSM there by that address: the QR code will carry it.
 
 Only MY OSM is published, and only to your own devices.
 

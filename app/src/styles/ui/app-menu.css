@@ -628,9 +628,19 @@
   overflow-wrap: anywhere;
 }
 
+.sync-code .nav-settings-button {
+  align-self: flex-start;
+}
+
 .sync-code p {
   margin: 0;
   color: var(--text-secondary);
+}
+
+.sync-qr {
+  width: min(200px, 100%);
+  align-self: center;
+  border-radius: 10px;
 }
 
 .sync-code-value {

@@ -1,0 +1,1 @@
+Sync is easier to set up: scan a QR code to link the phone to your own server, which can now have a plain local address at home. Clearer messages when the server can't be reached.

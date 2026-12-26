@@ -4,6 +4,7 @@ import { geocodeAddress } from "./geocode";
 import { parseGeoFile, type GeoFile } from "./geoFile";
 import { isNavigationLink, parseMapLink, placeFromCandidate, type WebCandidate } from "./webPlace";
 import { nativePlugin } from "./native";
+import { readPairingLink, type Pairing } from "./pairing";
 
 // ---------------------------------------------------------------------------
 // Ce qu'une autre application envoie à MY OSM.
@@ -26,7 +27,9 @@ export type IncomingAction =
   | { kind: "place" | "route"; place: Place }
   | { kind: "search"; text: string }
   /** Un fichier de traces ou de points ; `file` nul s'il ne se lit pas. */
-  | { kind: "file"; name: string; file: GeoFile | null };
+  | { kind: "file"; name: string; file: GeoFile | null }
+  /** Le QR code de la synchronisation, scanné. */
+  | { kind: "sync"; pairing: Pairing };
 
 /** Préfixe des partages de texte, réécrits par `MainActivity`. */
 export const SHARE_URL_PREFIX = "myosm-share:";
@@ -82,6 +85,8 @@ export async function resolveSharedText(text: string): Promise<IncomingAction | 
 
 /** Une adresse reçue au lancement ou pendant que l'application tourne. */
 export async function resolveIncoming(url: string): Promise<IncomingAction | null> {
+  const pairing = readPairingLink(url);
+  if (pairing) return { kind: "sync", pairing };
   if (url.startsWith(FILE_URL_PREFIX)) {
     const taken = await incomingFilePlugin()?.take().catch(() => null);
     if (!taken?.text) return null;

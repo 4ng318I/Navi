@@ -374,7 +374,8 @@ public class WebSearchPlugin extends Plugin {
             }
         }
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
-        if (!scheme.equals("http") && !scheme.equals("https")) return true;
+        // Le manifeste autorise le clair pour la synchronisation à la maison, pas pour ce navigateur.
+        if (!scheme.equals("https")) return true;
         if (isBlocked(uri)) {
             notifyListeners("blocked", new JSObject());
             return true;

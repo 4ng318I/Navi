@@ -15,6 +15,7 @@ import { HistoryPanel, ModesSettings, navText, NavigationSettings } from "../nav
 import { LiveModesSettings } from "../live";
 import { HomeWorkSettings } from "./HomeWorkSettings";
 import { SyncSettings } from "./SyncSettings";
+import type { Pairing } from "../services/pairing";
 import { SourcesList } from "./SourcesList";
 import { useBackClose } from "../hooks/useBackClose";
 import { setStationsFirstEnabled, stationsFirstEnabled } from "../search/searchResults";
@@ -91,6 +92,8 @@ interface AppMenuProps {
    * menu, et le projet n'a délibérément pas de contexte pour l'y conduire.
    */
   openApiSignal?: number;
+  /** Un QR code de synchronisation vient d'être scanné : ouvre la fenêtre, à confirmer. */
+  pairing?: Pairing | null;
 }
 
 /**
@@ -123,7 +126,7 @@ function renderCredit(html: string): React.ReactNode[] {
 
 // Protégé contre les rendus inutiles (`memo`) : `App` se redessine à chaque
 // relevé GPS d'une navigation, et ce composant n'a alors rien de neuf à montrer.
-export const AppMenu = memo(function AppMenu({ theme, center, credits, auto, autoSource, onThemeChange, onAutoTheme, onOpenFile, openApiSignal }: AppMenuProps) {
+export const AppMenu = memo(function AppMenu({ theme, center, credits, auto, autoSource, onThemeChange, onAutoTheme, onOpenFile, openApiSignal, pairing = null }: AppMenuProps) {
   const { t } = useI18n();
   const language = useLangSetting();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -157,6 +160,15 @@ export const AppMenu = memo(function AppMenu({ theme, center, credits, auto, aut
     setHandledApiSignal(openApiSignal ?? 0);
     setMenuOpen(false);
     setApiOpen(true);
+  }
+  // Même patron. `scanned` s'oublie quand on rouvre la fenêtre par le menu : le code n'a servi qu'une fois.
+  const [handledPairing, setHandledPairing] = useState<Pairing | null>(null);
+  const [scanned, setScanned] = useState<Pairing | null>(null);
+  if (pairing !== handledPairing) {
+    setHandledPairing(pairing);
+    setScanned(pairing);
+    setMenuOpen(false);
+    setSyncOpen(pairing !== null);
   }
 
   // Menu déroulé : fermeture au clic à l'extérieur et à Échap, comme les
@@ -314,6 +326,7 @@ export const AppMenu = memo(function AppMenu({ theme, center, credits, auto, aut
                 role="menuitem"
                 onClick={() => {
                   setMenuOpen(false);
+                  setScanned(null);
                   setSyncOpen(true);
                 }}
               >
@@ -390,7 +403,7 @@ export const AppMenu = memo(function AppMenu({ theme, center, credits, auto, aut
                 <X size={18} />
               </button>
             </div>
-            <SyncSettings />
+            <SyncSettings key={scanned?.code} pairing={scanned} />
           </div>
         </div>
       )}

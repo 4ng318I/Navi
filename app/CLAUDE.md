@@ -2273,8 +2273,12 @@ titre, artiste, et pause / précédent / suivant.
   écrit une de ces données appelle `localSaved.emit()` et relit sur
   `remoteApplied` (`syncEvents.ts`). Un stockage illisible ou un trajet expiré
   n'est jamais une suppression. nginx garde **un seul processus**, sans quoi deux
-  envois se croisent. L'APK passe par le natif (`serverFetch`), donc en `https://` ;
-  sans nom de domaine, Tailscale, facultatif (`docker/compose.tailscale.yaml`).
+  envois se croisent. L'APK passe par le natif (`serverFetch`). `http://` **sur le
+  réseau local seulement** : le manifeste autorise le clair partout, `serverAddress`
+  le refuse ailleurs (alpha.145). Hors de chez soi : `https://`, ou Tailscale,
+  facultatif (`docker/compose.tailscale.yaml`). Le QR code (`services/pairing.ts`)
+  mène à la page du serveur, qui ouvre l'application (`myosm-sync:`) : rien ne se
+  lie sans confirmation.
   « Favoris » a le même identifiant partout : en se liant, sa trace GPX est réunie
   à celle du serveur, jamais remplacée (alpha.144).
 - **Mises à jour** (`services/appUpdate.ts`, alpha.141) : l'application prévient

@@ -3,6 +3,7 @@ import type { Place } from "../types";
 import type { GeoFile } from "../services/geoFile";
 import { resolveIncoming } from "../services/incoming";
 import { launchUrl, listenAppUrls } from "../services/native";
+import type { Pairing } from "../services/pairing";
 import { useLatest } from "./useLatest";
 
 interface IncomingHandlers {
@@ -14,6 +15,8 @@ interface IncomingHandlers {
   onUnresolved: (text: string) => void;
   /** Un fichier GPX, KML ou GeoJSON ouvert avec MY OSM ; `file` nul s'il ne se lit pas. */
   onFile: (name: string, file: GeoFile | null) => void;
+  /** Le QR code de la synchronisation : reste à confirmer. */
+  onSync: (pairing: Pairing) => void;
 }
 
 /**
@@ -49,6 +52,7 @@ export function useIncomingLinks(handlers: IncomingHandlers) {
       void resolveIncoming(url).then((action) => {
         if (!action) return;
         if (action.kind === "file") latest.current.onFile(action.name, action.file);
+        else if (action.kind === "sync") latest.current.onSync(action.pairing);
         else if (action.kind === "search") latest.current.onUnresolved(action.text);
         else if (action.kind === "route") latest.current.onRoute(action.place);
         else latest.current.onPlace(action.place);

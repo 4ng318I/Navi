@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { BookmarkFolder, SavedPlace } from "../src/hooks/useBookmarks";
-import { flattenFolders, mergeFolders, pick, serverAddress, stamp, type Items, type Known } from "../src/services/sync";
+import { pairingAppLink, pairingPage, readPairingLink } from "../src/services/pairing";
+import { flattenFolders, isLoopback, mergeFolders, pick, serverAddress, stamp, type Items, type Known } from "../src/services/sync";
 
 const place = (id: string, savedAt = 1): SavedPlace => ({ id, name: id, lon: 2, lat: 48, group: null, savedAt });
 const folder = (id: string, ...places: SavedPlace[]): BookmarkFolder => ({ id, name: id, color: "#ff3b30", places });
@@ -144,7 +145,31 @@ describe("synchronisation", () => {
   it("ne garde de l'adresse que l'origine, en https", () => {
     expect(serverAddress(" carte.exemple.fr/ ")).toBe("https://carte.exemple.fr");
     expect(serverAddress("https://nas.exemple.fr:8443/x")).toBe("https://nas.exemple.fr:8443");
-    expect(serverAddress("http://192.168.1.10:8080")).toBeNull();
     expect(serverAddress("")).toBeNull();
+  });
+
+  it("n'accepte le clair que sur le réseau local", () => {
+    for (const local of ["192.168.1.10:8080", "10.0.0.5", "172.16.0.2", "172.31.9.9:81", "100.101.1.2", "nas:8080", "nas.local", "[fd00::1]:8080"]) {
+      expect(serverAddress(local)).toBe(`http://${local}`);
+      expect(serverAddress(`http://${local}/x`)).toBe(`http://${local}`);
+    }
+    for (const refused of ["http://exemple.fr", "http://8.8.8.8", "http://172.32.0.1", "http://100.128.0.1", "http://10.exemple.fr", "http://192.168.1.10.exemple.fr", "http://nas.local.exemple.fr", "http://192.168.1.1@exemple.fr", "http://3232235777.fr", "ftp://192.168.1.2", "localhost:8080", "http://127.0.0.1:8080", "http://[::1]"]) {
+      expect(serverAddress(refused)).toBeNull();
+    }
+    expect(serverAddress("8.8.8.8:8080")).toBe("https://8.8.8.8:8080");
+    expect(isLoopback("http://localhost:8080")).toBe(true);
+    expect(isLoopback("192.168.1.2")).toBe(false);
+  });
+
+  it("relit le lien du QR code, et refuse une adresse ou un code qui ne valent rien", () => {
+    const pairing = { url: "http://192.168.1.10:8080", code: "ABCD-2345" };
+    const sent = pairingAppLink(pairing);
+    expect(sent).toContain("scheme=myosm-sync;package=org.osmlocal.plans;");
+    const received = sent.replace(/^intent:/, "myosm-sync:").split("#")[0]; // ce qu'Android en rend
+    expect(readPairingLink(received)).toEqual(pairing);
+    expect(pairingPage(pairing)).toBe("http://192.168.1.10:8080/#lier=ABCD-2345");
+    expect(readPairingLink("myosm-sync://lier?url=http%3A%2F%2Fexemple.fr&code=ABCD-2345")).toBeNull();
+    expect(readPairingLink("myosm-sync://lier?url=http%3A%2F%2F192.168.1.10&code=x")).toBeNull();
+    expect(readPairingLink("geo:48,2")).toBeNull();
   });
 });
