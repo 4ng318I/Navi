@@ -2273,11 +2273,15 @@ titre, artiste, et pause / précédent / suivant.
   écrit une de ces données appelle `localSaved.emit()` et relit sur
   `remoteApplied` (`syncEvents.ts`). Un stockage illisible ou un trajet expiré
   n'est jamais une suppression. nginx garde **un seul processus**, sans quoi deux
-  envois se croisent. L'APK passe par le natif (`serverFetch`), donc en `https://`.
+  envois se croisent. L'APK passe par le natif (`serverFetch`), donc en `https://` ;
+  sans nom de domaine, Tailscale, facultatif (`docker/compose.tailscale.yaml`).
+  « Favoris » a le même identifiant partout : en se liant, sa trace GPX est réunie
+  à celle du serveur, jamais remplacée (alpha.144).
 - **Mises à jour** (`services/appUpdate.ts`, alpha.141) : l'application prévient
   et ouvre le téléchargement dans le navigateur, elle **n'installe rien**
   (règle de F-Droid, et pas de permission de plus). GitHub n'est contacté qu'au
-  bouton, ou une fois par jour si l'option est cochée. Le greffon `AppSource`
+  bouton, au bas des paramètres (alpha.144, demande explicite), ou une fois par
+  jour si l'option est activée. Le greffon `AppSource`
   masque tout quand un magasin (F-Droid…) a installé l'application, et le web
   et Docker n'ont rien. Les noms des APK sur la release en dépendent.
 - **L'écoute ne tourne que pendant un guidage** : `nowPlaying.ts` est un magasin

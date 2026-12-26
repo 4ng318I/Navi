@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useI18n } from "../i18n";
 import { checkForUpdate, dailyCheckEnabled, setDailyCheck, useHandlesUpdates, type AppUpdate } from "../services/appUpdate";
 
-/** Sous le numéro de version, dans le menu : vérifier maintenant, ou une fois par jour. */
+/** Au bas des paramètres : vérifier maintenant, ou une fois par jour. */
 export function UpdateCheck() {
   const { t } = useI18n();
   const handles = useHandlesUpdates();
@@ -19,28 +19,38 @@ export function UpdateCheck() {
   };
 
   return (
-    <div className="app-update">
+    <div className="settings-field">
       {typeof state === "object" ? (
-        <a href={state.url} target="_blank" rel="noreferrer">
+        <a className="nav-settings-button" href={state.url} target="_blank" rel="noreferrer">
           {t("update.available", { version: state.version })} {t("update.download")}
         </a>
       ) : (
-        <button onClick={check} disabled={state === "checking"}>
+        <button className="nav-settings-button" onClick={check} disabled={state === "checking"}>
           {t("update.check")}
         </button>
       )}
-      {typeof state === "string" && state !== "idle" && <p role="status">{t(`update.${state}`)}</p>}
-      <label>
-        <input
-          type="checkbox"
-          checked={daily}
-          onChange={(event) => {
-            setDaily(event.target.checked);
-            setDailyCheck(event.target.checked);
-          }}
-        />
-        {t("update.daily")}
-      </label>
+      {typeof state === "string" && state !== "idle" && (
+        <p className="settings-hint" role="status">
+          {t(`update.${state}`)}
+        </p>
+      )}
+      <button
+        className="modes-row settings-switch-row"
+        onClick={() => {
+          setDaily(!daily);
+          setDailyCheck(!daily);
+        }}
+        role="switch"
+        aria-checked={daily}
+      >
+        <span className="modes-row-text">
+          <span className="modes-row-label">{t("update.daily")}</span>
+          <span className="modes-row-hint">{t("update.daily.hint")}</span>
+        </span>
+        <span className={`toggle-switch ${daily ? "is-on" : ""}`} aria-hidden="true">
+          <span className="toggle-switch-knob" />
+        </span>
+      </button>
     </div>
   );
 }

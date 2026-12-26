@@ -94,6 +94,16 @@ export function pick(known: Known, local: Items, incoming: Map<string, [t: numbe
       known[key] = [here, now, 1];
       continue;
     }
+    // « Favoris » existe partout : celui du serveur n'efface pas la trace rangée ici.
+    const mine = joining ? (local.get(key) as BookmarkFolder | undefined) : undefined;
+    const theirs = value as BookmarkFolder;
+    const kept = mine?.tracks?.filter((track) => !theirs.tracks?.some((other) => JSON.stringify(other) === JSON.stringify(track)));
+    if (kept?.length) {
+      const both = { ...theirs, tracks: [...(theirs.tracks ?? []), ...kept], guidance: [...(theirs.guidance ?? []), ...(mine?.guidance ?? [])] };
+      take.set(key, both);
+      known[key] = [hashOf(both), Math.max(now, t + 1), 1];
+      continue;
+    }
     if (was?.[2] && was[1] > t) continue;
     take.set(key, value);
     if (value === null) delete known[key];
@@ -332,7 +342,7 @@ async function pass(current: Link, onlyIfChanged: boolean): Promise<void> {
     }
     // Relu tel qu'il est vraiment rangé : c'est lui, le point de comparaison.
     const written = (await readLocal()).items;
-    for (const key of take.keys()) if (known[key] && written.has(key)) known[key] = [hashOf(written.get(key)), known[key][1]];
+    for (const key of take.keys()) if (known[key] && written.has(key)) known[key][0] = hashOf(written.get(key));
     remoteApplied.emit();
   }
   const lastSync = Date.now();

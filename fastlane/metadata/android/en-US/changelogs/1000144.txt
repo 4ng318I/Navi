@@ -1,0 +1,1 @@
+Fixed: linking a device for sync could replace a GPX track saved in its Favourites folder. "Check for updates" is now at the bottom of the settings.

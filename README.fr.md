@@ -26,7 +26,7 @@ envoyer à Google.
 | --- | --- |
 | **Android** | [Releases](https://github.com/Gris-S/my-osm/releases) — l'APK s'installe directement |
 | **F-Droid** | Demande déposée ([merge request !49227](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/49227)), en attente de revue. La construction est reproductible : F-Droid distribuera l'APK publié ici, à l'identique |
-| **Docker** | `ghcr.io/gris-s/my-osm:latest` — la version web pour grand écran, voir [docker/README.md](docker/README.md) |
+| **Docker** | `ghcr.io/gris-s/my-osm:latest` — la version web pour grand écran, voir [docker/README.md](docker/README.md), avec la synchronisation du téléphone et le HTTPS par Tailscale (facultatif) |
 
 C'est une **alpha** : elle fonctionne, elle sert tous les jours, et elle bouge
 encore.

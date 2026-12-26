@@ -1,0 +1,37 @@
+# MY OSM en HTTPS dans un réseau privé Tailscale — facultatif, voir README.md.
+#
+# Un projet à part, sur la même machine que MY OSM. Remplacer 192.168.x.x par
+# l'adresse de cette machine, puis :
+#
+#   docker compose -f docker/compose.tailscale.yaml up -d
+#   docker logs tailscale      → ouvrir le dernier lien de connexion affiché
+
+services:
+  tailscale:
+    image: docker.io/tailscale/tailscale:v1.106.6
+    container_name: tailscale
+    restart: unless-stopped
+    environment:
+      TS_HOSTNAME: my-osm
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_AUTH_ONCE: "true"
+      TS_SERVE_CONFIG: /config/serve.json
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        mkdir -p /config
+        cat > /config/serve.json <<'FIN'
+        {
+          "TCP": { "443": { "HTTPS": true } },
+          "Web": {
+            "$${TS_CERT_DOMAIN}:443": { "Handlers": { "/": { "Proxy": "http://192.168.x.x:8080" } } }
+          }
+        }
+        FIN
+        exec /usr/local/bin/containerboot
+
+volumes:
+  tailscale-state:

@@ -100,6 +100,26 @@ describe("synchronisation", () => {
     expect(docker.ids()).toEqual(["favoris:a"]);
   });
 
+  it("garde, en se liant, la trace rangée dans « Favoris », que tous les appareils ont", () => {
+    const exchange = server();
+    const track = (lon: number) => [{ lon, lat: 48 }, { lon: lon + 1, lat: 48 }];
+    const docker = device(exchange, [folder("favoris")]);
+    const phone = device(exchange, [{ ...folder("favoris"), tracks: [track(2)], guidance: [{ lon: 2, lat: 48, name: "À gauche" }] }]);
+    docker.sync(100);
+    phone.sync(200);
+    phone.sync(300);
+    docker.sync(400);
+    expect(phone.folders[0].tracks).toEqual([track(2)]);
+    expect(docker.folders).toEqual(phone.folders);
+    // Une trace de chaque côté : les deux restent, et se relier ne les double pas.
+    const tablet = device(exchange, [{ ...folder("favoris"), tracks: [track(5), track(2)] }]);
+    tablet.sync(500);
+    tablet.sync(600);
+    phone.sync(700);
+    expect(phone.folders[0].tracks).toEqual([track(2), track(5)]);
+    expect(phone.folders[0].guidance).toHaveLength(1);
+  });
+
   it("sauve le lieu ajouté dans un dossier que l'autre supprime", () => {
     const exchange = server();
     const docker = device(exchange, [folder("favoris"), folder("rome", place("a"))]);

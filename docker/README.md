@@ -55,11 +55,40 @@ change the same item, the latest change wins.
    both in the app, **Menu › Sync**.
 
 The Android app only accepts an `https://` address with a certificate the phone
-trusts. A self-signed one is refused.
+trusts. A self-signed one is refused. A reverse proxy with your own domain name
+works; without one, use Tailscale, below.
 
 Offline maps, API keys and settings are not synced. Data is stored unencrypted in
 the volume: back it up, and do not share it. If every linked device is lost,
 delete the volume to start again.
+
+## HTTPS without a domain name: Tailscale
+
+[Tailscale](https://tailscale.com) is a private network between your own devices.
+It is **optional**: MY OSM neither includes nor needs it. It gives the server an
+`https://` address with a valid certificate, with no domain name to buy and no
+port to open on your router, and the phone reaches it away from home too. It
+needs a Tailscale account, and the Tailscale app **turned on** on the phone.
+While it is off, the app keeps your changes and sends them later.
+
+1. Install Tailscale on the phone and sign in.
+2. In the Tailscale admin console, **DNS** page, check that **MagicDNS** is on and
+   click **Enable HTTPS**. The machine's name (`my-osm.<your tailnet>.ts.net`)
+   then appears in a public certificate log; access to it stays private.
+3. In `compose.tailscale.yaml`, replace `192.168.x.x` with the address of the
+   machine running MY OSM, then start it:
+   `docker compose -f docker/compose.tailscale.yaml up -d`. On a NAS, paste the
+   file into a new Docker project.
+4. Open the **last** login link shown by `docker logs tailscale` (it changes every
+   few minutes) and connect the device with the same account.
+5. The server's key expires after 180 days and would have to be renewed by hand.
+   To avoid it: **Machines** page, menu of `my-osm`, **Disable key expiry**. A
+   stolen key would then stay valid until you remove the device.
+6. On the phone, open `https://my-osm.<your tailnet>.ts.net` to check, then enter
+   that address in **Menu › Sync** with the code. Ignore the `http://` address the
+   Docker version may show next to the code.
+
+Only MY OSM is published, and only to your own devices.
 
 ## API keys
 

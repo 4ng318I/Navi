@@ -362,7 +362,6 @@ export const AppMenu = memo(function AppMenu({ theme, center, credits, auto, aut
               {/* La version, sous les crédits : `package.json`, injectée par
                   `vite.config.ts`. */}
               <p className="app-menu-version">{t("menu.version", { version: __APP_VERSION__ })}</p>
-              <UpdateCheck />
             </div>
           </div>
         )}
@@ -513,6 +512,7 @@ export const AppMenu = memo(function AppMenu({ theme, center, credits, auto, aut
 
             <HomeWorkSettings />
             <NavigationSettings />
+            <UpdateCheck />
           </div>
         </div>
       )}
