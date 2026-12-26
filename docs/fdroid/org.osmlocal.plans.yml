@@ -45,6 +45,9 @@
 # reproduite sur leur CI (pipeline 2942724505). 0.1.0-alpha.98 (14 octobre
 # 2026) : aucune dépendance de plus, deux styles Android pour les sélecteurs
 # de date et d'heure ; reproduite sur leur CI (pipeline 2947066510).
+# 0.1.0-alpha.145 (27 décembre 2026) : une dépendance de plus, `uqr` (MIT, QR
+# code de la version Docker), étapes de build inchangées ; clone propre
+# identique à la release, fichier par fichier.
 # 0.1.0-alpha.137 (9 décembre 2026) : aucune dépendance de plus, étapes de build
 # inchangées ; build.gradle exclut deux icônes de la version web (430 Ko).
 # 0.1.0-alpha.124 (25 novembre 2026) : aucune dépendance de plus — un greffon
@@ -70,7 +73,8 @@
 AntiFeatures:
   NonFreeNet:
     en-US: Esri imagery abroad; web search via DuckDuckGo (on request); fuel stations
-      from Pumperly; optional TomTom, Mapillary, PRIM, Météo-France
+      from Pumperly; optional TomTom, Mapillary, PRIM, Météo-France; optional update
+      check on GitHub
   TetheredNet:
     en-US: OpenFreeMap, IGN Géoplateforme, terrain tiles on AWS; Photon, Nominatim,
       Base Adresse Nationale; OSRM, Valhalla, BRouter, Transitous; Overpass and the
@@ -102,11 +106,11 @@ Repo: https://github.com/Gris-S/my-osm.git
 Binaries: https://github.com/Gris-S/my-osm/releases/download/v%v/MY-OSM-%v.apk
 
 Builds:
-  - versionName: 0.1.0-alpha.137
-    versionCode: 1000137
-    # L'identifiant **complet** du commit du tag v0.1.0-alpha.137, pas le tag :
+  - versionName: 0.1.0-alpha.145
+    versionCode: 1000145
+    # L'identifiant **complet** du commit du tag v0.1.0-alpha.145, pas le tag :
     # un tag se déplace, un commit non (demande du mainteneur, !49227).
-    commit: b18af476c9ee140af0541833da8587e2f6855f0e
+    commit: d4338e183de1581e3a22e6d6dc28cab003069f3f
 
     # Gradle est lancé par F-Droid depuis ce dossier ; tout ce qui précède est
     # à notre charge. `prebuild:` et `build:` en partent aussi, d'où le
@@ -183,5 +187,5 @@ UpdateCheckMode: Tags ^v[0-9]
 UpdateCheckData: 'app/package.json|"version":\s*"0\.1\.0-alpha\.(\d+)"|app/package.json|"version":\s*"([^"]+)"'
 VercodeOperation:
   - 1000000 + %c
-CurrentVersion: 0.1.0-alpha.137
-CurrentVersionCode: 1000137
+CurrentVersion: 0.1.0-alpha.145
+CurrentVersionCode: 1000145
