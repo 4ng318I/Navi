@@ -40,7 +40,7 @@ Turn sync on before exposing the server: the first browser to do so is linked wi
 ## Good to know
 - **No API keys are bundled.** Optional free keys go in **Menu › API**.
 - The interface is available in English and French.
-- Android 7.0 (API 24) or later. QR linking was tested on an Android emulator, not yet with a real camera. This is an alpha: things may break.
+- Android 7.0 (API 24) or later. Linking was tested on an Android emulator, and scanning the QR code with the camera of a Pixel 8. This is an alpha: things may break.
 
 ## Files
 `MY-OSM-0.1.0-alpha.145.apk`
