@@ -49,10 +49,10 @@ own copy and works offline; the server holds the common one. If two devices
 change the same item, the latest change wins.
 
 1. Keep the `my-osm-data` volume of `compose.yaml`. Without a volume, sync stays off.
-2. Open the Docker version, **Settings › Sync › Turn on sync**. The first browser
+2. Open the Docker version, **Menu › Sync › Turn on sync**. The first browser
    to do so is linked without a code: do it before exposing the server.
 3. **Add a device** shows an address and a code, valid once for 10 minutes. Enter
-   both in the app, **Settings › Sync**.
+   both in the app, **Menu › Sync**.
 
 The Android app only accepts an `https://` address with a certificate the phone
 trusts. A self-signed one is refused.

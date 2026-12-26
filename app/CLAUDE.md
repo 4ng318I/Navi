@@ -2265,7 +2265,8 @@ titre, artiste, et pause / précédent / suivant.
   bloque dans certains pays. Même identifiant, même clé : l'un s'installe sur
   l'autre. L'APK complet reste la référence de F-Droid. Paramètres › Navigation
   y propose de télécharger l'édition complète.
-- **Synchronisation** (`services/sync.ts`, `docker/sync.js`, alpha.142) :
+- **Synchronisation** (`services/sync.ts`, `docker/sync.js`, alpha.142 ; sa propre
+  entrée du menu depuis alpha.143, demande explicite) :
   dossiers, lieux, visites, trajets, maison et travail, avec la version Docker de
   l'utilisateur. Le serveur ne garde que « clé, heure, valeur » ; le reste se fait
   ici, **en comparant le stockage au dernier passage**. Tout nouvel endroit qui

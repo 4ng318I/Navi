@@ -1,6 +1,6 @@
 import { UpdateCheck } from "./AppUpdates";
 import { lazy, Suspense, useEffect, useRef, useState, memo } from "react";
-import { Coffee, Download, FolderOpen, History, KeyRound, MapPinPlus, Menu, Moon, Scale, Settings, Sun, SunMoon, ToggleRight, TrainFront, X } from "lucide-react";
+import { Coffee, Download, FolderOpen, History, KeyRound, MapPinPlus, Menu, Moon, RefreshCw, Scale, Settings, Sun, SunMoon, ToggleRight, TrainFront, X } from "lucide-react";
 import type { AutoSource, Theme } from "../hooks/useTheme";
 import { useI18n, useLangSetting, type Lang, type TranslationKey } from "../i18n";
 import type { LonLat } from "../types";
@@ -31,7 +31,7 @@ const DownloadPanel = lazy(() => import("./DownloadPanel").then((m) => ({ defaul
 // qui règle ce qu'elle montre.
 //
 // Deux temps : le burger découvre une courte liste d'entrées — « Paramètres »,
-// « Téléchargement », « Historique », « Modes », « API », « Sources et licences » — et l'entrée choisie ouvre une **fenêtre au centre de
+// « Téléchargement », « Historique », « Modes », « API », « Synchronisation », « Sources et licences » — et l'entrée choisie ouvre une **fenêtre au centre de
 // l'écran**, posée sur un voile. Le menu reste ainsi une table des matières,
 // que d'autres entrées pourront rejoindre, et les réglages eux-mêmes ne
 // s'ajustent pas du coin de l'œil en regardant la carte.
@@ -137,6 +137,8 @@ export const AppMenu = memo(function AppMenu({ theme, center, credits, auto, aut
   const [modesOpen, setModesOpen] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  // Lier l'appareil à la version Docker (demande explicite : hors des paramètres).
+  const [syncOpen, setSyncOpen] = useState(false);
   // D'où viennent les données, et sous quelle licence (Transitous exige ce lien).
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -179,7 +181,7 @@ export const AppMenu = memo(function AppMenu({ theme, center, credits, auto, aut
   // à l'extérieur, lui, est porté par le voile — il couvre tout, il n'y a rien
   // à écouter sur le document. Une seule est ouverte à la fois, d'où un seul
   // bouton de fermeture à viser.
-  const dialogOpen = settingsOpen || apiOpen || modesOpen || sourcesOpen;
+  const dialogOpen = settingsOpen || apiOpen || modesOpen || syncOpen || sourcesOpen;
   // Le geste retour ferme le menu déroulé, et les fenêtres des paramètres, des
   // modes et des clés d'API comme leur croix (`hooks/useBackClose.ts`).
   useBackClose(menuOpen, () => setMenuOpen(false));
@@ -187,6 +189,7 @@ export const AppMenu = memo(function AppMenu({ theme, center, credits, auto, aut
     setSettingsOpen(false);
     setApiOpen(false);
     setModesOpen(false);
+    setSyncOpen(false);
     setSourcesOpen(false);
   });
   useEffect(() => {
@@ -196,6 +199,7 @@ export const AppMenu = memo(function AppMenu({ theme, center, credits, auto, aut
         setSettingsOpen(false);
         setApiOpen(false);
         setModesOpen(false);
+        setSyncOpen(false);
         setSourcesOpen(false);
       }
     }
@@ -303,6 +307,20 @@ export const AppMenu = memo(function AppMenu({ theme, center, credits, auto, aut
               <KeyRound size={17} />
               {t("menu.api")}
             </button>
+            {/* La version web n'a pas de serveur avec qui se synchroniser. */}
+            {__TARGET__ !== "web" && (
+              <button
+                className="app-menu-item"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setSyncOpen(true);
+                }}
+              >
+                <RefreshCw size={17} />
+                {t("sync.title")}
+              </button>
+            )}
             <button
               className="app-menu-item"
               role="menuitem"
@@ -355,6 +373,28 @@ export const AppMenu = memo(function AppMenu({ theme, center, credits, auto, aut
         {historyOpen && <HistoryPanel onClose={() => setHistoryOpen(false)} />}
       </Suspense>
 
+
+      {syncOpen && (
+        <div className="modal-backdrop" onClick={() => setSyncOpen(false)}>
+          <div
+            className="settings-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sync-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="settings-head">
+              <h2 className="settings-title" id="sync-title">
+                {t("sync.title")}
+              </h2>
+              <button ref={closeRef} className="settings-close" onClick={() => setSyncOpen(false)} aria-label={t("sync.close")}>
+                <X size={18} />
+              </button>
+            </div>
+            <SyncSettings />
+          </div>
+        </div>
+      )}
 
       {sourcesOpen && (
         <div className="modal-backdrop" onClick={() => setSourcesOpen(false)}>
@@ -472,7 +512,6 @@ export const AppMenu = memo(function AppMenu({ theme, center, credits, auto, aut
             </button>
 
             <HomeWorkSettings />
-            <SyncSettings />
             <NavigationSettings />
           </div>
         </div>

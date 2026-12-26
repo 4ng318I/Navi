@@ -1,0 +1,1 @@
+Sync has its own entry in the menu, above "Sources & licences".

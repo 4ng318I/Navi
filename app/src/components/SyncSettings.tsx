@@ -15,7 +15,7 @@ import {
 } from "../services/sync";
 
 // ---------------------------------------------------------------------------
-// « Synchronisation », dans les paramètres (`services/sync.ts`).
+// « Synchronisation », dans le menu (`services/sync.ts`).
 //
 // La version Docker parle à son propre serveur ; l'application Android demande
 // son adresse. Un code, affiché sur un appareil déjà lié, en fait entrer un
@@ -23,12 +23,9 @@ import {
 // ---------------------------------------------------------------------------
 
 export function SyncSettings() {
-  const { t } = useI18n();
   const { url } = useSync();
-  if (__TARGET__ === "web") return null;
   return (
     <div className="settings-field">
-      <span className="settings-field-label">{t("sync.title")}</span>
       {url === null ? <LinkForm /> : <Linked url={url || window.location.origin} />}
     </div>
   );
