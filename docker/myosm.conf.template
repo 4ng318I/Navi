@@ -107,6 +107,19 @@ server {
         add_header Cache-Control "no-cache" always;
     }
 
+    # La synchronisation entre appareils (`sync.js`), en POST seulement.
+    location ~ ^/api/sync/(start|pair)$ {
+        limit_except POST { deny all; }
+        limit_req zone=pairing burst=5 nodelay;
+        js_content sync.handle;
+    }
+    location ~ ^/api/sync(/(status|code|devices|remove))?$ {
+        limit_except POST { deny all; }
+        client_max_body_size 8m;
+        client_body_buffer_size 8m;
+        js_content sync.handle;
+    }
+
     # Toute autre adresse de /api/ n'existe pas : sans cette règle, elle
     # rendrait la page de l'application avec un 200, et un service mal
     # configuré passerait pour une réponse.

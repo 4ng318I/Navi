@@ -2265,6 +2265,14 @@ titre, artiste, et pause / précédent / suivant.
   bloque dans certains pays. Même identifiant, même clé : l'un s'installe sur
   l'autre. L'APK complet reste la référence de F-Droid. Paramètres › Navigation
   y propose de télécharger l'édition complète.
+- **Synchronisation** (`services/sync.ts`, `docker/sync.js`, alpha.142) :
+  dossiers, lieux, visites, trajets, maison et travail, avec la version Docker de
+  l'utilisateur. Le serveur ne garde que « clé, heure, valeur » ; le reste se fait
+  ici, **en comparant le stockage au dernier passage**. Tout nouvel endroit qui
+  écrit une de ces données appelle `localSaved.emit()` et relit sur
+  `remoteApplied` (`syncEvents.ts`). Un stockage illisible ou un trajet expiré
+  n'est jamais une suppression. nginx garde **un seul processus**, sans quoi deux
+  envois se croisent. L'APK passe par le natif (`serverFetch`), donc en `https://`.
 - **Mises à jour** (`services/appUpdate.ts`, alpha.141) : l'application prévient
   et ouvre le téléchargement dans le navigateur, elle **n'installe rien**
   (règle de F-Droid, et pas de permission de plus). GitHub n'est contacté qu'au

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { Place } from "../types";
+import { localSaved, remoteApplied } from "../services/syncEvents";
 
 // ---------------------------------------------------------------------------
 // Le domicile et le lieu de travail.
@@ -82,7 +83,13 @@ function write(next: Saved) {
     // Écriture impossible : le réglage vaut pour la session.
   }
   for (const listener of listeners) listener();
+  localSaved.emit();
 }
+
+remoteApplied.on(() => {
+  saved = read();
+  for (const listener of listeners) listener();
+});
 
 function subscribe(listener: () => void) {
   listeners.add(listener);

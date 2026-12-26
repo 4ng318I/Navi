@@ -38,6 +38,7 @@ import "./App.css";
 import { currentLang, t } from "./i18n";
 import { UpdatePrompt } from "./components/AppUpdates";
 import { useDailyUpdate } from "./services/appUpdate";
+import { startSync } from "./services/sync";
 import { lookupArea } from "./services/areaInfo";
 import { getOfflineDetails } from "./services/offline";
 import { useHomeWork } from "./hooks/useHomeWork";
@@ -530,6 +531,7 @@ export default function App() {
   const underway =
     (carNav.active && carNav.status !== "arrived") || (navigation.active && navigation.status !== "arrived") || transitNav.active;
   const appUpdate = useDailyUpdate();
+  useEffect(startSync, []);
   const resume = useResumeTrip(underway && lastStop?.kind === "place" ? routeMode : null, underway && lastStop?.kind === "place" ? lastStop.place : null);
   // « Reprendre » rouvre l'itinéraire, puis démarre dès que le parcours est
   // prêt — une minute au plus : sans réseau, on ne part pas par surprise plus tard.

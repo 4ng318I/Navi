@@ -306,6 +306,15 @@ const OSM_HOSTS = new Set(
   ].map((url) => new URL(url).host),
 );
 
+/**
+ * `fetch` vers le serveur MY OSM de l'utilisateur (`sync.ts`). Par le natif dans
+ * l'APK : le serveur n'a alors aucune autre origine à admettre.
+ */
+export async function serverFetch(url: string, init: NativeInit): Promise<Response> {
+  const http = isNativeApp() ? (capacitor()?.Plugins?.CapacitorHttp as CapacitorHttpPlugin | undefined) : undefined;
+  return http ? nativeRequest(http, url, init) : fetch(url, { method: init.method, headers: init.headers, body: init.body });
+}
+
 /** Vrai si cette adresse est celle d'un service de la communauté OSM. */
 export function isOsmService(url: string): boolean {
   try {

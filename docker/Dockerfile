@@ -43,7 +43,8 @@ RUN OSM_TARGET=docker MYOSM_DIAGNOSTICS=0 \
     npm run build \
  && find dist -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.css' -o -name '*.html' \
       -o -name '*.svg' -o -name '*.json' -o -name '*.webmanifest' \) -size +1k \
-      -exec gzip -9 -k -n {} +
+      -exec gzip -9 -k -n {} + \
+ && mkdir -p /volume/data
 
 
 FROM docker.io/nginxinc/nginx-unprivileged:1.30-alpine@sha256:ed04ec1ff34502c339ee5c3ae3f855442398edc1d05591e2b98981dcbbd20b1e
@@ -63,7 +64,11 @@ ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
 COPY docker/nginx.conf /etc/nginx/nginx.conf
 COPY docker/security-headers.conf /etc/nginx/myosm/security-headers.conf
 COPY docker/myosm.conf.template /etc/nginx/templates/myosm.conf.template
+COPY docker/sync.js /etc/nginx/myosm/sync.js
 COPY --from=build /src/app/dist /usr/share/nginx/html
+# Le dossier de la synchronisation, déjà à l'utilisateur 101 : un volume Docker
+# neuf reprend ce propriétaire.
+COPY --from=build --chown=101:101 /volume /srv/my-osm
 
 # L'image tourne déjà sous l'utilisateur 101 (nginx), sans privilèges : le
 # port est donc au-dessus de 1024.

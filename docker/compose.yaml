@@ -16,6 +16,11 @@ services:
     ports:
       - "8080:8080"
 
+    # La copie commune des lieux et trajets, pour la synchronisation. Sans ce
+    # volume, la synchronisation reste coupée ; le reste marche.
+    volumes:
+      - my-osm-data:/srv/my-osm/data
+
     # Durcissement : aucun droit dont nginx n'a pas besoin.
     # - système de fichiers en lecture seule, /tmp en mémoire pour la
     #   configuration engendrée, les fichiers temporaires et le cache du relais ;
@@ -40,3 +45,6 @@ services:
       timeout: 3s
       start_period: 5s
       retries: 3
+
+volumes:
+  my-osm-data:

@@ -41,6 +41,26 @@ and offline maps are unavailable. To get them from other devices, put the
 container behind a reverse proxy that serves HTTPS (Caddy, Traefik, Nginx Proxy
 Manager…) and point it at port 8080.
 
+## Sync with your phone
+
+Saved folders and places (GPX tracks included), visits, trips, home and work can
+be shared between the Docker version and the Android app. Every device keeps its
+own copy and works offline; the server holds the common one. If two devices
+change the same item, the latest change wins.
+
+1. Keep the `my-osm-data` volume of `compose.yaml`. Without a volume, sync stays off.
+2. Open the Docker version, **Settings › Sync › Turn on sync**. The first browser
+   to do so is linked without a code: do it before exposing the server.
+3. **Add a device** shows an address and a code, valid once for 10 minutes. Enter
+   both in the app, **Settings › Sync**.
+
+The Android app only accepts an `https://` address with a certificate the phone
+trusts. A self-signed one is refused.
+
+Offline maps, API keys and settings are not synced. Data is stored unencrypted in
+the volume: back it up, and do not share it. If every linked device is lost,
+delete the volume to start again.
+
 ## API keys
 
 **No API key is built into the image.** Anything compiled into the app is
@@ -52,8 +72,10 @@ and Météo-France are optional.
 ## What the container does
 
 - **nginx 1.30**, unprivileged image: runs as user 101 on port 8080, no Linux
-  capability, read-only filesystem, `/tmp` in memory, memory and process count
-  capped (`compose.yaml`).
+  capability, read-only filesystem except the sync volume, `/tmp` in memory,
+  memory and process count capped (`compose.yaml`).
+- **Sync** (`docker/sync.js`, run by nginx itself): one token per device, stored
+  hashed, removable from any linked device. No other origin is allowed.
 - **Security headers**: a strict Content Security Policy (scripts from the app
   only, no inline script, no `eval`), no framing by other sites, `nosniff`, a
   Permissions-Policy limited to location and motion sensors.

@@ -1,0 +1,1 @@
+Optional sync with your own MY OSM Docker server: saved folders and places, visits, trips, home and work. Works offline and catches up later. Off until you link a device.

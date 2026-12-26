@@ -14,6 +14,7 @@ import { setContribEnabled, useOsmContrib } from "../services/osmContrib";
 import { HistoryPanel, ModesSettings, navText, NavigationSettings } from "../navigation";
 import { LiveModesSettings } from "../live";
 import { HomeWorkSettings } from "./HomeWorkSettings";
+import { SyncSettings } from "./SyncSettings";
 import { SourcesList } from "./SourcesList";
 import { useBackClose } from "../hooks/useBackClose";
 import { setStationsFirstEnabled, stationsFirstEnabled } from "../search/searchResults";
@@ -471,6 +472,7 @@ export const AppMenu = memo(function AppMenu({ theme, center, credits, auto, aut
             </button>
 
             <HomeWorkSettings />
+            <SyncSettings />
             <NavigationSettings />
           </div>
         </div>

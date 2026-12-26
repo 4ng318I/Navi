@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { TravelMode } from "../config";
 import type { VisitShape } from "./order";
+import { localSaved, remoteApplied } from "../services/syncEvents";
 
 // ---------------------------------------------------------------------------
 // Le mode Visite : un dossier de « Lieux enregistrés » devient une liste de
@@ -65,7 +66,9 @@ export function useVisit() {
     } catch {
       /* stockage plein ou privé : l'avancement vaut pour cette session */
     }
+    localSaved.emit();
   }, [stored]);
+  useEffect(() => remoteApplied.on(() => setStored((current) => ({ ...current, progress: read().progress }))), []);
 
   const progress = (stored.folderId && stored.progress[stored.folderId]) || EMPTY;
 

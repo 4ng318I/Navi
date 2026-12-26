@@ -206,7 +206,7 @@ const fr = {
   "settings.retention.week": "1 semaine",
   "settings.retention.day": "1 jour",
   "settings.retention.off": "Ne rien enregistrer",
-  "settings.retention.hint.never": "Les trajets sont gardés indéfiniment, sur cet appareil seulement.",
+  "settings.retention.hint.never": "Les trajets sont gardés indéfiniment.",
   "settings.retention.hint.span": "Un trajet est effacé passé ce délai. La vérification a lieu à l'ouverture de l'historique et à la fin de chaque trajet.",
   "settings.retention.hint.off": "Aucun trajet n'est enregistré, et l'historique existant est effacé.",
 
@@ -586,7 +586,7 @@ const en: NavDict = {
   "settings.retention.week": "1 week",
   "settings.retention.day": "1 day",
   "settings.retention.off": "Record nothing",
-  "settings.retention.hint.never": "Trips are kept indefinitely, on this device only.",
+  "settings.retention.hint.never": "Trips are kept indefinitely.",
   "settings.retention.hint.span": "A trip is removed once it is older than this. The check runs when history is opened and at the end of each trip.",
   "settings.retention.hint.off": "No trip is recorded, and existing history is erased.",
 

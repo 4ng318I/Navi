@@ -55,7 +55,8 @@ blocks every Google host outright. One thing the app cannot switch off: when
 Google is the phone's autofill service, Android's system WebView may still
 contact Google's autofill servers. There is no account to create — only an
 OpenStreetMap one, if you choose to add places — and no server to leave to: saved places, home and work addresses, trip history and downloaded
-maps stay on the device.
+maps stay on the device. If you run the Docker version on your own server, you
+can choose to sync places and trips with it, and with nothing else.
 
 Some extras can use free API keys (Île-de-France Mobilités, TomTom, Mapillary,
 Météo-France). They are entered in the app, stored on the device, and are never

@@ -3,6 +3,7 @@ import { safeColor } from "../utils/safe";
 import { normalizeGroupId, type FilterGroupId } from "../filters";
 import type { LonLat, Place } from "../types";
 import { t } from "../i18n";
+import { localSaved, remoteApplied } from "../services/syncEvents";
 
 // ---------------------------------------------------------------------------
 // Lieux enregistrés, rangés par dossiers.
@@ -75,12 +76,13 @@ function newId(): string {
   return `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
-function readFolders(): BookmarkFolder[] {
+/** Les dossiers enregistrés, `null` s'il n'y en a pas ou s'ils sont illisibles. */
+export function readFolders(): BookmarkFolder[] | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaultFolders();
+    if (!raw) return null;
     const parsed = JSON.parse(raw) as BookmarkFolder[];
-    if (!Array.isArray(parsed)) return defaultFolders();
+    if (!Array.isArray(parsed)) return null;
     // Relecture prudente : un dossier sans identifiant ni nom n'est pas
     // récupérable, et un lieu sans coordonnées ne se placerait nulle part.
     const folders = parsed
@@ -114,10 +116,15 @@ function readFolders(): BookmarkFolder[] {
             }
           : {}),
       }));
-    return folders.length ? folders : defaultFolders();
+    return folders.length ? folders : null;
   } catch {
-    return defaultFolders();
+    return null;
   }
+}
+
+/** Écrit les dossiers reçus d'un autre appareil. Lève si le stockage est plein. */
+export function writeFolders(folders: BookmarkFolder[]): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(folders));
 }
 
 function readVisible(): string[] {
@@ -155,14 +162,18 @@ function reportWrite(ok: boolean) {
 }
 
 export function useBookmarks() {
-  const [folders, setFolders] = useState<BookmarkFolder[]>(readFolders);
+  const [folders, setFolders] = useState<BookmarkFolder[]>(() => readFolders() ?? defaultFolders());
   const [visibleIds, setVisibleIds] = useState<string[]>(readVisible);
 
   // Une trace enregistrée pèse environ 2 ko par kilomètre, dans les cinq
   // mégaoctets que toute l'application se partage : passé ce seuil, l'écriture
   // échoue, et il faut le dire — sinon tout changement se perd à la fermeture.
   const saveFailed = useSyncExternalStore(subscribeWrite, () => writeFailed);
-  useEffect(() => reportWrite(persist(STORAGE_KEY, folders)), [folders]);
+  useEffect(() => {
+    reportWrite(persist(STORAGE_KEY, folders));
+    localSaved.emit();
+  }, [folders]);
+  useEffect(() => remoteApplied.on(() => setFolders((current) => readFolders() ?? current)), []);
   useEffect(() => void persist(VISIBLE_KEY, visibleIds), [visibleIds]);
 
   const createFolder = useCallback((name: string): string => {

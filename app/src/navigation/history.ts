@@ -2,6 +2,7 @@ import type { LonLat } from "../types";
 import type { ElevationSample } from "./elevation";
 import type { StepSource } from "./useStepCounter";
 import { retentionCutoff } from "./settings";
+import { localSaved } from "../services/syncEvents";
 
 // ---------------------------------------------------------------------------
 // L'historique des trajets à pied.
@@ -131,6 +132,12 @@ export function newTripId(): string {
  *  ajouter le profil du dénivelé une fois qu'il a été lu. */
 export async function saveTrip(trip: Trip): Promise<void> {
   await run("readwrite", (store) => store.put(trip));
+  localSaved.emit();
+}
+
+/** Range les trajets reçus d'un autre appareil. */
+export async function saveTrips(trips: Trip[]): Promise<void> {
+  for (const trip of trips) await run("readwrite", (store) => store.put(trip));
 }
 
 /** Les trajets gardés, du plus récent au plus ancien. */
@@ -140,6 +147,7 @@ export async function listTrips(): Promise<Trip[]> {
 }
 
 export async function deleteTrips(ids: string[]): Promise<void> {
+  if (!ids.length) return;
   const db = await open();
   await new Promise<void>((resolve, reject) => {
     const transaction = db.transaction(STORE, "readwrite");
@@ -148,6 +156,7 @@ export async function deleteTrips(ids: string[]): Promise<void> {
     transaction.oncomplete = () => resolve();
     transaction.onerror = () => reject(transaction.error);
   });
+  localSaved.emit();
 }
 
 /**
