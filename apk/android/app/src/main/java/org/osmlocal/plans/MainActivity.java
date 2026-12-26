@@ -26,6 +26,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SpeechPlugin.class); // annonces vocales du guidage voiture
         registerPlugin(GetOffAlertPlugin.class); // alerte de descente, en transports
         registerPlugin(IncomingFilePlugin.class); // fichiers GPX, KML, GeoJSON ouverts avec MY OSM
+        registerPlugin(AppSourcePlugin.class); // mises à jour : installée à la main, ou par un magasin
         setIntent(asViewIntent(getIntent()));
         super.onCreate(savedInstanceState);
         hideStatusBar();

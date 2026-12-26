@@ -253,7 +253,7 @@ Points à connaître avant d'y toucher :
   type` (1 = nœud, 2 = chemin, 3 = relation), convention Planetiler. C'est la
   clé qui permet d'aller chercher les horaires du bon objet.
 - **La densité vient du zoom des tuiles**, pas d'un filtre applicatif : avant
-  z14 elles ne portent que les lieux majeurs. D'où `DEFAULT_ZOOM: 14`, pour que
+  z14 elles ne portent que les lieux majeurs. D'où `LOCATE_ZOOM: 14`, pour que
   la carte s'ouvre sur une vue peuplée.
 - **La couche de pastilles a trois réglages liés** (`MapView`), à ne pas
   toucher séparément : le décombrement s'arrête au zoom 15
@@ -583,8 +583,8 @@ l'horaire du jour quand la ligne le diffuse). Points à connaître :
   (point collé, Photon étant tombé ce jour-là) : 11 km depuis Ranelagh →
   39 km depuis Versailles après deux minutes derrière.
 - **Navitia rend l'heure locale du réseau** (`20260901T182027`, sans décalage) :
-  elle est reconstruite comme une date locale, ce qui suppose un appareil à
-  l'heure française — le seul cas d'usage d'un réseau francilien.
+  elle est convertie depuis `Europe/Paris` dans les deux sens
+  (`utils/clock.ts`), quel que soit le fuseau du téléphone.
 
 `RouteResult` porte donc **une liste de tronçons**, pas une géométrie unique :
 un trajet en transports se dessine étape par étape, chacune à la couleur de sa
@@ -2259,6 +2259,18 @@ titre, artiste, et pause / précédent / suivant.
   `MediaNotificationListener` au manifeste, et la ligne « Musique pendant le
   guidage » des paramètres qui ouvre la bonne page des réglages et relit l'état
   au retour (`visibilitychange`). Sans cet accès, l'encart n'apparaît jamais.
+- **Un second APK s'en passe** (`npm run apk:release:sans-musique`,
+  `MYOSM_MUSIC=0`, alpha.140) : `__MUSIC__` retire l'encart et ses réglages,
+  `src/sansMusique/AndroidManifest.xml` retire le service, que Play Protect
+  bloque dans certains pays. Même identifiant, même clé : l'un s'installe sur
+  l'autre. L'APK complet reste la référence de F-Droid. Paramètres › Navigation
+  y propose de télécharger l'édition complète.
+- **Mises à jour** (`services/appUpdate.ts`, alpha.141) : l'application prévient
+  et ouvre le téléchargement dans le navigateur, elle **n'installe rien**
+  (règle de F-Droid, et pas de permission de plus). GitHub n'est contacté qu'au
+  bouton, ou une fois par jour si l'option est cochée. Le greffon `AppSource`
+  masque tout quand un magasin (F-Droid…) a installé l'application, et le web
+  et Docker n'ont rien. Les noms des APK sur la release en dépendent.
 - **L'écoute ne tourne que pendant un guidage** : `nowPlaying.ts` est un magasin
   de module qui démarre le greffon au premier abonné (l'encart, monté par les
   panneaux de guidage) et l'arrête au dernier. Le greffon la coupe aussi en
@@ -2380,10 +2392,9 @@ Points à connaître :
   change** grâce à sa clé — les relevés d'un lieu ne s'affichent ainsi jamais
   sous le nom d'un autre.
 - **Le lieu observé est décidé par `App`** : le lieu sélectionné s'il y en a
-  un, sinon la position, sinon le centre par défaut. C'est ce qui fait
-  qu'ouvrir une rue de Lille depuis Paris donne la météo de Lille, et que
-  refermer la fiche rend celle de Paris. L'encart déplié nomme toujours
-  l'endroit, faute de quoi ce repli serait trompeur.
+  un, sinon la position, sinon **aucun**, et l'encart ne s'affiche pas
+  (alpha.138 : la carte s'ouvre sur le monde). Ouvrir une rue de Lille depuis
+  Paris donne la météo de Lille, et refermer la fiche rend celle de Paris.
 - **Les relevés sont mis en cache par lieu arrondi à deux décimales et par
   tranche de dix minutes** : la météo ne change pas d'un pâté de maisons à
   l'autre, et l'encart se rouvre bien plus souvent que le temps ne tourne.
@@ -2522,6 +2533,23 @@ clé commerciale), **monde entier**. Mesuré avant : Photon répond en ~1 s (3 �
   inconnus recevraient saisies et positions — contraire à la promesse de
   l'application) ; les géocodeurs commerciaux (refus explicite).
 
+### Ouverture, langue de recherche, heures locales (alpha.138, 25 décembre 2026)
+
+Relecture F-Droid du 24 décembre (!49227), et demande de ne plus ouvrir sur Paris.
+
+- **La première ouverture montre le monde** (`DEFAULT_CENTER`, `DEFAULT_ZOOM: 1`),
+  les suivantes la dernière vue (`services/lastView.ts`, écrite au passage en
+  arrière-plan, jamais à chaque `moveend`). La position, si elle est autorisée,
+  l'emporte toujours.
+- **Sous `SEARCH_WORLD_ZOOM` (3), pas de proximité**, ni dans la requête Photon ni
+  dans `rankResults` : « London » rendait d'abord ceux du Cameroun.
+- **La recherche suit la langue de l'application** (Photon, Nominatim). Un lieu
+  sans ville affiche sa région et son pays, sinon huit « London » se confondent.
+- **Les heures de transports se lisent au fuseau de l'arrêt** (`tz` de MOTIS,
+  `Europe/Paris` pour IDFM), **sans mention « Heure locale »** (retirée à la
+  demande de l'utilisateur, alpha.139). Le sélecteur « Partir à » reste à l'heure du téléphone, et le dit.
+  La navigation en cours garde l'heure du téléphone : on est alors sur place.
+
 ### Recherche sur le web (`services/webSearch.ts`, `services/webPlace.ts`)
 
 **OSM n'a pas tout** — le McDonald's ouvert le mois dernier. La barre de
@@ -2570,7 +2598,7 @@ tiers des McDonald's absents d'OSM ; HERE exige une carte. Le web trouve tout.
   aucun schéma autre que http(s) ; Safe Browsing coupé ; cookies effacés et
   stockage des sites supprimé (sauf `localhost`, l'application) à la
   fermeture. **L'adresse sélectionnée est géocodée sans la position de
-  l'appareil** (`DEFAULT_CENTER`) : une adresse de page porte sa ville.
+  l'appareil** (vue du monde, sans `lat`/`lon`) : une adresse de page porte sa ville.
   Ce qui part : la recherche tapée (DuckDuckGo), les pages ouvertes (leurs
   sites), l'adresse retenue (Photon ou BAN).
 - **Une adresse de page se nettoie, et la BAN prend le relais quand Photon ne

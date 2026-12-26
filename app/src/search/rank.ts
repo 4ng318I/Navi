@@ -1,3 +1,4 @@
+import { CONFIG } from "../config";
 import type { LonLat, Place } from "../types";
 import { distance } from "../navigation/geo";
 import { normalizeText, textScore } from "./textMatch";
@@ -65,15 +66,15 @@ export function rankResults({ query, focus, zoom, local, remote, category }: Ran
   }
 
   const scored: { place: Place; score: number }[] = [];
-  const proximity = (place: Place) => Math.exp(-distance(focus, place) / scale);
+  const closeness = (meters: number) => (zoom < CONFIG.SEARCH_WORLD_ZOOM ? 0 : Math.exp(-meters / scale));
   for (const m of local) {
-    scored.push({ place: m.place, score: 0.55 * m.text + 0.35 * Math.exp(-m.meters / scale) });
+    scored.push({ place: m.place, score: 0.55 * m.text + 0.35 * closeness(m.meters) });
   }
   (remote ?? []).forEach((place, i) => {
     // Photon a déjà jugé que le lieu répond (adresses, numéros, noms d'autres
     // langues) : son avis compte au moins pour 0,6, et son rang s'y ajoute.
     const text = Math.max(0.6, textScore(query, place.name));
-    scored.push({ place, score: 0.55 * text + 0.35 * proximity(place) + 0.2 * (1 - i / 20) });
+    scored.push({ place, score: 0.55 * text + 0.35 * closeness(distance(focus, place)) + 0.2 * (1 - i / 20) });
   });
   scored.sort((a, b) => b.score - a.score);
   for (const { place } of scored) pushUnique(out, place);

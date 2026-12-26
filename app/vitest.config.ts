@@ -8,6 +8,7 @@ export default defineConfig({
     __DIAGNOSTICS__: "true",
     __TARGET__: JSON.stringify("web"),
     __RUN_MODE__: "true",
+    __MUSIC__: "true",
     __APP_VERSION__: JSON.stringify("test"),
   },
   test: {

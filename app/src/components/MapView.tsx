@@ -7,7 +7,8 @@ import { CONFIG } from "../config";
 import type { Basemap } from "../hooks/useBasemap";
 import type { Theme } from "../hooks/useTheme";
 import type { FilterGroupId } from "../filters";
-import { setSearchMap } from "../search/mapFocus";
+import { mapFocus, setSearchMap } from "../search/mapFocus";
+import { readLastView, saveLastView } from "../services/lastView";
 import { collectTilePois, rememberPlaces, VECTOR_SOURCE_ID } from "../services/tilePois";
 import { gapCellsKey, GAP_MIN_ZOOM, loadTileGaps, TILE_GAP_GROUPS } from "../services/tileGaps";
 import { isTransitStop } from "../services/idfm";
@@ -585,12 +586,13 @@ export const MapView = memo(function MapView({
     // Dans l'APK, la carte lit elle-même les zones téléchargées : il n'y a pas
     // de Service Worker pour le faire (voir `services/offline/nativeTiles.ts`).
     const readsZones = installOfflineTiles();
+    const opening = readLastView() ?? { ...CONFIG.DEFAULT_CENTER, zoom: CONFIG.DEFAULT_ZOOM };
     const map = new maplibregl.Map({
       container: containerRef.current,
       ...(readsZones ? { transformRequest: offlineTransformRequest } : {}),
       style: resolveStyle(theme, basemap),
-      center: [CONFIG.DEFAULT_CENTER.lon, CONFIG.DEFAULT_CENTER.lat],
-      zoom: CONFIG.DEFAULT_ZOOM,
+      center: [opening.lon, opening.lat],
+      zoom: opening.zoom,
       pitch: is3D ? PITCH_3D : 0,
       // Hors vue 3D, l'inclinaison est verrouillée à plat (voir l'effet dédié).
       maxPitch: is3D ? PITCH_3D : 0,
@@ -614,6 +616,12 @@ export const MapView = memo(function MapView({
         navTuning,
       };
     }
+    // Écrite en quittant l'écran, pas à chaque `moveend` : une navigation en émet soixante par seconde.
+    const keepView = () => {
+      const view = document.visibilityState === "hidden" ? mapFocus() : null;
+      if (view) saveLastView(view);
+    };
+    document.addEventListener("visibilitychange", keepView);
     // Hors ligne, la carte se limite au zoom des zones téléchargées.
     const stopFollowingConnectivity = readsZones ? followConnectivity(map) : null;
 
@@ -862,6 +870,7 @@ export const MapView = memo(function MapView({
       if (gapsTimer.current !== null) window.clearTimeout(gapsTimer.current);
       gapsAbort.current?.abort();
       stopFollowingConnectivity?.();
+      document.removeEventListener("visibilitychange", keepView);
       setSearchMap(null);
       map.remove();
       mapRef.current = null;

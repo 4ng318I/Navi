@@ -4,9 +4,10 @@ import { searchPlacesDetailed } from "../services/geocode";
 import { fetchTaggedPlaces } from "../services/overpass";
 import { searchSeenPois } from "../services/tilePois";
 import { currentDictionaries, loadDictionaries, matchCategory, type CategoryMatch } from "../search/dictionaries";
-import { mapFocus } from "../search/mapFocus";
+import { mapFocus, viewFocus } from "../search/mapFocus";
 import { proximityScale, rankResults, type LocalMatch } from "../search/rank";
 import { textScore } from "../search/textMatch";
+import { currentLang } from "../i18n";
 import type { LonLat, Place } from "../types";
 import { setCapped } from "../utils/capped";
 
@@ -57,10 +58,10 @@ function bboxAround({ lon, lat }: LonLat, meters: number): [number, number, numb
   return [lat - dLat, lon - dLon, lat + dLat, lon + dLon];
 }
 
-export function usePlaceSearch(query: string, near?: LonLat, { followMap = false }: { followMap?: boolean } = {}) {
+export function usePlaceSearch(query: string, near?: LonLat | null, { followMap = false }: { followMap?: boolean } = {}) {
   const typed = query.trim() !== "";
-  const nearLat = near?.lat ?? CONFIG.DEFAULT_CENTER.lat;
-  const nearLon = near?.lon ?? CONFIG.DEFAULT_CENTER.lon;
+  const nearLat = near?.lat;
+  const nearLon = near?.lon;
 
   const [dict, setDict] = useState(currentDictionaries);
   useEffect(() => {
@@ -73,7 +74,8 @@ export function usePlaceSearch(query: string, near?: LonLat, { followMap = false
   const instant = useMemo((): { query: string; focus: Focus; category: CategoryMatch | null; local: LocalMatch[] } | null => {
     if (!typed) return null;
     const view = followMap ? mapFocus() : null;
-    const focus: Focus = view ?? { lon: nearLon, lat: nearLat, zoom: CONFIG.DEFAULT_ZOOM };
+    const known = nearLat !== undefined && nearLon !== undefined ? { lon: nearLon, lat: nearLat, zoom: CONFIG.LOCATE_ZOOM } : null;
+    const focus: Focus = view ?? known ?? viewFocus();
     const category = dict ? matchCategory(dict, query) : null;
     const local = searchSeenPois(query, focus, { category: category?.value, categoryText: category?.exact ? 1 : 0.75, maxMeters: 6 * proximityScale(focus.zoom) });
     return { query, focus, category, local };
@@ -94,7 +96,7 @@ export function usePlaceSearch(query: string, near?: LonLat, { followMap = false
     // l'écraser.
     const controller = new AbortController();
     const exact = category?.exact ? category : null;
-    const key = [query.trim().toLowerCase(), focus.lat.toFixed(2), focus.lon.toFixed(2), Math.round(focus.zoom), exact?.value ?? ""].join("|");
+    const key = [query.trim().toLowerCase(), focus.lat.toFixed(2), focus.lon.toFixed(2), Math.round(focus.zoom), exact?.value ?? "", currentLang()].join("|");
     // Validée, la saisie repart vers Nominatim même si Photon l'avait laissée sans réponse en mémoire.
     const hit = direct ? null : cached(key);
     const timer = window.setTimeout(

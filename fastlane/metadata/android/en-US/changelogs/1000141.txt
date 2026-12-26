@@ -1,0 +1,1 @@
+The map opens on the whole world, then where you left it. Search results follow the app language. Public transport times use the time zone of the stop. Optional update check for APKs installed by hand (off by default, hidden when a store installed the app).

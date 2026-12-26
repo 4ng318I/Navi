@@ -76,6 +76,19 @@ cd apk && npm run apk:release
 > par-dessus** un APK signé avec la clé de débogage. Il faut désinstaller — ce
 > qui efface cartes hors ligne, historique et réglages. À dire dans les notes.
 
+### L'APK sans la musique
+
+Play Protect bloque, dans certains pays, un APK téléchargé par navigateur qui
+déclare l'écoute des notifications (issue GitHub n° 1).
+
+```bash
+cd apk && npm run apk:release:sans-musique   # livrables/MY-OSM-sans-musique.apk
+```
+
+- [ ] À joindre **en plus**, sous le nom `MY-OSM-0.1.0-alpha.N-no-music.apk` :
+      l'APK complet reste celui que F-Droid compare. L'application cherche ces deux
+      noms exacts pour proposer la mise à jour, et l'édition complète
+
 ## 5. La release GitHub
 
 - [ ] `git tag v0.1.0-alpha.N && git push --tags` — F-Droid suit les tags.

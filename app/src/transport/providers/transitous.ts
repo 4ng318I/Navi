@@ -61,6 +61,8 @@ interface MotisPlace {
   parentId?: string | null;
   lat?: number;
   lon?: number;
+  /** Fuseau IANA du lieu, extrémités `START` et `END` comprises. */
+  tz?: string;
   arrival?: string;
   departure?: string;
   scheduledArrival?: string;
@@ -188,6 +190,7 @@ export const createTransitousProvider: ProviderFactory = (context) => {
     lon: place.lon,
     arrivalAt: time(place.arrival),
     departureAt: time(place.departure),
+    timeZone: place.tz,
   });
 
   const toLeg = (leg: MotisLeg): JourneyLeg | null => {
@@ -362,6 +365,7 @@ export const createTransitousProvider: ProviderFactory = (context) => {
           destination,
           scheduledAt,
           expectedAt,
+          timeZone: place.tz,
           platform: place.track ?? place.scheduledTrack ?? undefined,
           cancelled: !!(stopTime.cancelled || stopTime.tripCancelled || place.cancelled),
           tripId: stopTime.tripId,

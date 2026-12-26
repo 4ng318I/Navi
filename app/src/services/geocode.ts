@@ -2,7 +2,7 @@ import { CONFIG } from "../config";
 import type { LonLat, Place } from "../types";
 import { groupFromTags } from "../filters";
 import { searchOffline } from "./offline";
-import { t } from "../i18n";
+import { currentLang, t } from "../i18n";
 import { cleanAddress } from "./webPlace";
 import { hasNativeRescue, osmFetch, rescuedFetch } from "./native";
 import { nominatimTurn } from "./nominatim";
@@ -19,6 +19,8 @@ interface PhotonFeature {
     housenumber?: string;
     postcode?: string;
     city?: string;
+    state?: string;
+    country?: string;
     osm_key?: string;
     osm_value?: string;
   };
@@ -80,6 +82,8 @@ function toPlace(f: PhotonFeature): Place {
   // Sans cette coupe, « 56 Rue de la Roquette 75011 Paris » s'écrivait deux fois.
   const street = [p.housenumber, p.street].filter(Boolean).join(" ");
   const town = [p.postcode, p.city].filter(Boolean).join(" ");
+  // Une ville n'est dans aucune ville : sans sa région et son pays, huit « London » se confondent.
+  const region = p.city ? [] : [p.state, p.country].filter((part) => part && part !== p.name);
   const transit = !!p.osm_key && !!p.osm_value && (TRANSIT_TAGS[p.osm_key] ?? []).includes(p.osm_value);
   return {
     id: osmRef(p.osm_type, p.osm_id),
@@ -88,7 +92,7 @@ function toPlace(f: PhotonFeature): Place {
     rawType: transit && p.osm_key && p.osm_value ? transitRawType(p.osm_key, p.osm_value) : p.osm_value,
     lon,
     lat,
-    address: p.name || !street ? addressParts.join(" ") : town,
+    address: p.name || !street ? [addressParts.join(" "), ...region].filter(Boolean).join(", ") : town,
   };
 }
 
@@ -141,7 +145,10 @@ export function nominatimToPlace(item: NominatimItem): Place {
       street: a.road ?? a.pedestrian ?? a.footway,
       housenumber: a.house_number,
       postcode: a.postcode,
-      city: a.city ?? a.town ?? a.village ?? a.municipality,
+      // Le nom d'une ville revient dans sa propre adresse : ce n'est pas elle qui la situe.
+      city: [a.city, a.town, a.village, a.municipality].find((town) => town && town !== item.name),
+      state: a.state,
+      country: a.country,
       osm_key: item.category,
       osm_value: item.type,
     },
@@ -161,7 +168,7 @@ async function searchNominatim(query: string, near: LonLat, signal?: AbortSignal
   url.searchParams.set("format", "jsonv2");
   url.searchParams.set("addressdetails", "1");
   url.searchParams.set("limit", "10");
-  url.searchParams.set("accept-language", "fr");
+  url.searchParams.set("accept-language", currentLang());
   // Une préférence pour les alentours (±0,5°), pas une limite : `bounded` reste à 0.
   url.searchParams.set(
     "viewbox",
@@ -308,15 +315,18 @@ export interface SearchBias {
 export function photonSearchUrl(query: string, near: LonLat, bias: SearchBias = {}): string {
   const url = new URL(CONFIG.PHOTON_URL);
   url.searchParams.set("q", query);
-  url.searchParams.set("lang", "fr");
+  url.searchParams.set("lang", currentLang());
   // Plus qu'on n'en montre : une station arrive avec ses quais, son arrêt de
   // bus, ses points d'arrêt — cinq résultats sur huit pour « Opéra ». Réunis
   // (`groupStops`), ils laissent la place aux autres lieux du même nom.
   url.searchParams.set("limit", String(CONFIG.SEARCH_FETCH_RESULTS));
-  url.searchParams.set("lat", near.lat.toFixed(5));
-  url.searchParams.set("lon", near.lon.toFixed(5));
-  const zoom = Math.round(Math.min(CONFIG.SEARCH_BIAS_MAX_ZOOM, Math.max(CONFIG.SEARCH_BIAS_MIN_ZOOM, bias.zoom ?? CONFIG.DEFAULT_ZOOM)));
-  url.searchParams.set("zoom", String(zoom));
+  const viewed = bias.zoom ?? CONFIG.DEFAULT_ZOOM;
+  if (viewed >= CONFIG.SEARCH_WORLD_ZOOM) {
+    url.searchParams.set("lat", near.lat.toFixed(5));
+    url.searchParams.set("lon", near.lon.toFixed(5));
+    const zoom = Math.round(Math.min(CONFIG.SEARCH_BIAS_MAX_ZOOM, Math.max(CONFIG.SEARCH_BIAS_MIN_ZOOM, viewed)));
+    url.searchParams.set("zoom", String(zoom));
+  }
   if (bias.category) {
     url.searchParams.set("location_bias_scale", "0");
     url.searchParams.set("osm_tag", `${bias.category.key}:${bias.category.value}`);

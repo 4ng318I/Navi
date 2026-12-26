@@ -10,6 +10,8 @@ declare global {
   const __TARGET__: "apk" | "web" | "docker";
   /** Faux dans la version Docker, qui n'a pas de mode course. */
   const __RUN_MODE__: boolean;
+  /** Faux dans l'APK « sans musique » (`MYOSM_MUSIC=0`). */
+  const __MUSIC__: boolean;
 
   interface ServiceWorkerGlobalScope {
     __WB_MANIFEST: (string | { url: string; revision: string | null })[];

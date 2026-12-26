@@ -102,7 +102,9 @@ describe("recherche — Photon", () => {
     expect(url.searchParams.get("zoom")).toBe("12");
     expect(url.searchParams.get("location_bias_scale")).toBe("0.2");
     expect(url.searchParams.get("osm_tag")).toBeNull();
-    expect(new URL(photonSearchUrl("x", near, { zoom: 2 })).searchParams.get("zoom")).toBe("5");
+    expect(new URL(photonSearchUrl("x", near, { zoom: 4 })).searchParams.get("zoom")).toBe("5");
+    // La carte du monde n'a pas de « près d'ici ».
+    expect(new URL(photonSearchUrl("x", near, { zoom: 1 })).searchParams.get("lat")).toBeNull();
     expect(new URL(photonSearchUrl("x", near, { zoom: 20 })).searchParams.get("zoom")).toBe("17");
   });
 
@@ -116,6 +118,13 @@ describe("recherche — Photon", () => {
 
 describe("recherche — le classement", () => {
   const focus = { lon: 2.3522, lat: 48.8566 };
+
+  it("depuis la carte du monde, garde l'ordre de Photon : Londres avant le London le plus proche du centre", () => {
+    const place = (id: string, lon: number, lat: number) => ({ id, name: "London", group: null, lon, lat });
+    const remote = [place("node/1", -0.13, 51.5), place("node/2", 9.7, 4)];
+    const ranked = rankResults({ query: "London", focus: { lon: 10, lat: 20 }, zoom: 1, local: [], remote });
+    expect(ranked.map((p) => p.id)).toEqual(["node/1", "node/2"]);
+  });
 
   it("l'échelle de proximité suit le zoom", () => {
     expect(proximityScale(14)).toBe(2500);

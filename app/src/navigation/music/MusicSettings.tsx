@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
+import { FULL_EDITION_URL, useHandlesUpdates } from "../../services/appUpdate";
 import { useNav } from "../strings";
 import { getMusicAccess, hasNowPlaying, openMusicAccessSettings } from "./nowPlaying";
 
@@ -18,6 +19,26 @@ import { getMusicAccess, hasNowPlaying, openMusicAccessSettings } from "./nowPla
 type Access = "web" | "checking" | "granted" | "missing";
 
 export function MusicSettings() {
+  return __MUSIC__ ? <MusicAccess /> : <FullEdition />;
+}
+
+/** L'APK sans musique : l'autre s'installe par-dessus, si on le demande. */
+function FullEdition() {
+  const { nav } = useNav();
+  return (
+    <>
+      <span className="settings-field-label nav-settings-second">{nav("settings.music")}</span>
+      <p className="settings-hint">{nav("settings.music.hint.edition")}</p>
+      {useHandlesUpdates() && (
+        <a className="nav-settings-button" href={FULL_EDITION_URL} target="_blank" rel="noreferrer">
+          {nav("settings.music.edition")}
+        </a>
+      )}
+    </>
+  );
+}
+
+function MusicAccess() {
   const { nav } = useNav();
   const [access, setAccess] = useState<Access>(() => (hasNowPlaying() ? "checking" : "web"));
 

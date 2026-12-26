@@ -123,6 +123,8 @@ export interface TripStop {
   lon?: number;
   arrivalAt?: number;
   departureAt?: number;
+  /** Fuseau de l'arrêt (`Europe/Vienna`), quand la source le donne. */
+  timeZone?: string;
 }
 
 export interface Trip extends Provenance {
@@ -140,6 +142,8 @@ export interface Departure extends Provenance {
   scheduledAt: number;
   /** Présent seulement quand la source l'affirme en temps réel. */
   expectedAt?: number;
+  /** Fuseau de l'arrêt (`Europe/Vienna`), quand la source le donne. */
+  timeZone?: string;
   platform?: string;
   cancelled: boolean;
   tripId?: string;

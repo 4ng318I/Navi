@@ -36,6 +36,8 @@ import { CONFIG } from "./config";
 import type { LonLat, Place, RouteStop } from "./types";
 import "./App.css";
 import { currentLang, t } from "./i18n";
+import { UpdatePrompt } from "./components/AppUpdates";
+import { useDailyUpdate } from "./services/appUpdate";
 import { lookupArea } from "./services/areaInfo";
 import { getOfflineDetails } from "./services/offline";
 import { useHomeWork } from "./hooks/useHomeWork";
@@ -303,7 +305,7 @@ export default function App() {
     startupLocateRef.current = false;
     if (!initial) setFlyTarget({ ...geolocation.position, zoom: 15 });
     else if (!startupBusyRef.current)
-      setFlyTarget({ ...geolocation.position, zoom: CONFIG.DEFAULT_ZOOM, initial: true });
+      setFlyTarget({ ...geolocation.position, zoom: CONFIG.LOCATE_ZOOM, initial: true });
   }, [geolocation.position]);
 
   /**
@@ -527,6 +529,7 @@ export default function App() {
   const lastStop = stops[stops.length - 1];
   const underway =
     (carNav.active && carNav.status !== "arrived") || (navigation.active && navigation.status !== "arrived") || transitNav.active;
+  const appUpdate = useDailyUpdate();
   const resume = useResumeTrip(underway && lastStop?.kind === "place" ? routeMode : null, underway && lastStop?.kind === "place" ? lastStop.place : null);
   // « Reprendre » rouvre l'itinéraire, puis démarre dès que le parcours est
   // prêt — une minute au plus : sans réseau, on ne part pas par surprise plus tard.
@@ -1026,15 +1029,15 @@ export default function App() {
 
   // Lieu dont l'encart donne la météo : celui qu'on vient de chercher ou
   // d'ouvrir, sinon la position de l'utilisateur. À défaut des deux — la
-  // géolocalisation n'est demandée qu'au bouton — le centre par défaut, dont
-  // l'encart donne le nom pour lever l'ambiguïté.
+  // géolocalisation n'est demandée qu'au bouton — pas de météo : la carte
+  // s'ouvre sur le monde, qui n'en a pas une.
   // Mémorisé : l'encart météo et le menu sont protégés contre les rendus inutiles
   // (`memo`), et un nouvel objet à chaque rendu les redessinerait quand même.
-  const weatherCoords: LonLat = useMemo(
+  const weatherCoords: LonLat | null = useMemo(
     () =>
       selectedPlace
         ? { lon: selectedPlace.lon, lat: selectedPlace.lat }
-        : (geolocation.position ?? CONFIG.DEFAULT_CENTER),
+        : geolocation.position,
     [selectedPlace, geolocation.position]
   );
   const requestNorth = useCallback(() => setNorthRequest(Date.now()), []);
@@ -1048,7 +1051,7 @@ export default function App() {
   // la connaît — chercher « gare » en modifiant un trajet pour Lille ne doit
   // pas rendre celle de Paris — sinon le lieu observé.
   const lastPoint = routePoints ? routePoints[routePoints.length - 1] : null;
-  const searchNear: LonLat = lastPoint ?? weatherCoords;
+  const searchNear: LonLat | null = lastPoint ?? weatherCoords;
 
   // Un résultat de recherche porte déjà une adresse : les champs rapportés
   // complètent la fiche sans effacer ce qu'on en savait.
@@ -1168,7 +1171,7 @@ export default function App() {
               dedans. */}
           {(!searching || wide) && (
           <div className="map-dock" ref={publishMapDockHeight}>
-            <WeatherCard coords={weatherCoords} placeName={selectedPlace?.name ?? null} />
+            {weatherCoords && <WeatherCard coords={weatherCoords} placeName={selectedPlace?.name ?? null} />}
             <CompassButton onClick={requestNorth} />
           </div>
           )}
@@ -1376,6 +1379,9 @@ export default function App() {
 
       {resume.offer && !guiding && !itineraryOpen && !selectedPlace && geolocation.position && !alreadyThere(resume.offer, geolocation.position) && (
         <ResumePrompt name={resume.offer.place.name} onResume={handleResume} onDismiss={resume.dismiss} />
+      )}
+      {appUpdate.offer && !resume.offer && !guiding && !itineraryOpen && !selectedPlace && (
+        <UpdatePrompt update={appUpdate.offer} onDismiss={appUpdate.dismiss} />
       )}
 
       {!photoExpanded && !guiding && (

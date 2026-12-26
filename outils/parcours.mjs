@@ -1442,7 +1442,7 @@ const SCENARIOS = [
       // mise à échouer le jour où le correctif a commencé à marcher. Ce qui
       // compte n'est pas qu'elle n'ait pas bougé, mais qu'elle ne soit pas
       // revenue au centre par défaut, seule et sans position.
-      const DEFAUT = "2.352,48.857"; // CONFIG.DEFAULT_CENTER, au millième
+      const DEFAUT = "10.000,30.000"; // CONFIG.DEFAULT_CENTER, au millième
       if (avant === null) verifier("position de la carte non mesurable (APK sans diagnostic)", true);
       else
         verifier(
@@ -1472,7 +1472,9 @@ const SCENARIOS = [
      */
     async executer() {
       await scene();
-      const DEFAUT = "2.3522,48.8566"; // CONFIG.DEFAULT_CENTER
+      // Loin de toute position plausible : la carte rouvre là où on l'a quittée, c'est de là qu'elle doit partir.
+      const DEFAUT = "-140.0000,-40.0000";
+      await carteVers(-140, -40, 5);
       const CENTRE = "(()=>{const c=window.__myosm?.map?.getCenter?.();return c?c.lng.toFixed(4)+','+c.lat.toFixed(4):'carte absente'})()";
       const AILLEURS = `(()=>{const c=window.__myosm?.map?.getCenter?.();
         if(!c)return false;return (c.lng.toFixed(4)+','+c.lat.toFixed(4))!=='${DEFAUT}'})()`;
@@ -1484,6 +1486,7 @@ const SCENARIOS = [
 
       // Puis rouvrir l'application, sans rien toucher : elle doit s'y reposer
       // seule. C'est exactement ce qui manquait.
+      await carteVers(-140, -40, 5);
       await recharger();
       verifier("à la réouverture, la carte s'y repose seule", await attendreQue(AILLEURS, 25_000), await js(CENTRE));
       capture("22-recentrage");

@@ -25,7 +25,8 @@ import { controlMusic, openMusicPlayer, useNowPlaying } from "./nowPlaying";
 
 /** L'encart, s'il est voulu pour cette navigation (fenêtre « Modes »). Coupé, il n'écoute même pas le lecteur. */
 export function MusicCard({ mode }: { mode: MusicMode }) {
-  return useMusicShown(mode) ? <NowPlayingCard /> : null;
+  const shown = useMusicShown(mode);
+  return __MUSIC__ && shown ? <NowPlayingCard /> : null;
 }
 
 function NowPlayingCard() {

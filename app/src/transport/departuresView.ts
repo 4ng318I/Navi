@@ -12,6 +12,8 @@ import type { DepartureGroup as CanonicalGroup, TransitMode } from "./model";
 
 export interface Departure {
   at: Date;
+  /** Fuseau de l'arrêt : ses heures s'y affichent. */
+  timeZone?: string;
   /** Minutes restantes, négatives si le passage vient d'avoir lieu. */
   minutes: number;
   destination: string;
@@ -78,6 +80,7 @@ export function toLineDepartures(groups: CanonicalGroup[], now: number): LineDep
         const time = departure.expectedAt ?? departure.scheduledAt;
         return {
           at: new Date(time),
+          timeZone: departure.timeZone,
           minutes: Math.round((time - now) / 60000),
           destination: departure.destination,
           platform: departure.platform,

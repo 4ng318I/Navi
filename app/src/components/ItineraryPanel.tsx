@@ -16,6 +16,7 @@ import { HOME_WORK_ROLES, type HomeWork, type HomeWorkRole } from "../hooks/useH
 // par le module ; le panneau ne décide que du moment où il l'affiche.
 import { StartNavigationButton } from "../navigation";
 import { formatDistance, formatDuration } from "../utils/format";
+import { formatClock, isOtherClock } from "../utils/clock";
 import { currentLocale, t, useI18n, type TranslationKey } from "../i18n";
 import { useBackClose } from "../hooks/useBackClose";
 
@@ -26,16 +27,23 @@ const MODES: { id: TravelMode; icon: typeof Car; label: TranslationKey }[] = [
   { id: "transit", icon: TrainFront, label: "route.transit" },
 ];
 
-function formatClock(date: Date): string {
-  return date.toLocaleTimeString(currentLocale(), { hour: "2-digit", minute: "2-digit" });
+/** Les fuseaux du départ et de l'arrivée d'un trajet. */
+function journeyZones({ legs }: TransitJourney): { from?: string; to?: string } {
+  return { from: legs[0]?.fromZone, to: legs[legs.length - 1]?.toZone };
+}
+
+/** Vrai si une heure du trajet n'est pas celle du téléphone. */
+function isElsewhere(journey: TransitJourney): boolean {
+  const { from, to } = journeyZones(journey);
+  return isOtherClock(journey.departure, from) || isOtherClock(journey.arrival, to);
 }
 
 /** « dans 3 min », ou l'heure quand le départ est plus lointain. */
-function formatDeparture(date: Date): string {
+function formatDeparture(date: Date, timeZone?: string): string {
   const minutes = Math.round((date.getTime() - Date.now()) / 60000);
   if (minutes <= 0) return t("journey.now");
   if (minutes < 60) return t("journey.inMinutes", { minutes });
-  return t("journey.atTime", { time: formatClock(date) });
+  return t("journey.atTime", { time: formatClock(date, timeZone) });
 }
 
 /**
@@ -116,7 +124,7 @@ function NextDepartures({ leg }: { leg: TransitLeg }) {
     <ul className="journey-departures">
       {state.departures.map((departure) => (
         <li key={departure.at.toISOString()} className={departure.realtime ? "is-realtime" : ""}>
-          {formatClock(departure.at)}
+          {formatClock(departure.at, leg.fromZone)}
         </li>
       ))}
     </ul>
@@ -170,12 +178,12 @@ function JourneyDetail({ journey, stopoverNames }: { journey: TransitJourney; st
   });
 
   /** La ligne d'escale à intercaler après une étape, s'il y en a une. */
-  function stopoverRow(index: number, at: Date) {
+  function stopoverRow(index: number, { arrival, toZone }: TransitLeg) {
     const name = stopovers.get(index);
     if (!name) return null;
     return (
       <li className="journey-step is-stopover">
-        <span className="journey-step-time">{formatClock(at)}</span>
+        <span className="journey-step-time">{formatClock(arrival, toZone)}</span>
         <span className="journey-step-mark is-stopover" />
         <div className="journey-step-body">
           <span className="journey-step-title">
@@ -194,7 +202,7 @@ function JourneyDetail({ journey, stopoverNames }: { journey: TransitJourney; st
         foldedWalks.has(index) ? null : leg.kind === "walk" ? (
           <Fragment key={index}>
             <li className="journey-step is-walk">
-              <span className="journey-step-time">{formatClock(leg.departure)}</span>
+              <span className="journey-step-time">{formatClock(leg.departure, leg.fromZone)}</span>
               <span className="journey-step-mark is-walk">
                 <Footprints size={12} />
               </span>
@@ -209,12 +217,12 @@ function JourneyDetail({ journey, stopoverNames }: { journey: TransitJourney; st
                 </span>
               </div>
             </li>
-            {stopoverRow(index, leg.arrival)}
+            {stopoverRow(index, leg)}
           </Fragment>
         ) : (
           <Fragment key={index}>
             <li className="journey-step" style={{ "--step-color": leg.line?.color } as CSSProperties}>
-              <span className="journey-step-time">{formatClock(leg.departure)}</span>
+              <span className="journey-step-time">{formatClock(leg.departure, leg.fromZone)}</span>
               <span className="journey-step-mark is-board" />
               <div className="journey-step-body">
                 <span className="journey-step-title">
@@ -251,7 +259,7 @@ function JourneyDetail({ journey, stopoverNames }: { journey: TransitJourney; st
               </div>
             </li>
             <li className="journey-step">
-              <span className="journey-step-time">{formatClock(leg.arrival)}</span>
+              <span className="journey-step-time">{formatClock(leg.arrival, leg.toZone)}</span>
               <span className="journey-step-mark is-alight" style={{ borderColor: leg.line?.color }} />
               <div className="journey-step-body">
                 <span className="journey-step-title">
@@ -261,13 +269,13 @@ function JourneyDetail({ journey, stopoverNames }: { journey: TransitJourney; st
                 </span>
               </div>
             </li>
-            {stopoverRow(index, leg.arrival)}
+            {stopoverRow(index, leg)}
           </Fragment>
         )
       )}
 
       <li className="journey-step is-last">
-        <span className="journey-step-time">{formatClock(journey.arrival)}</span>
+        <span className="journey-step-time">{formatClock(journey.arrival, journeyZones(journey).to)}</span>
         <span className="journey-step-mark is-dest" />
         <div className="journey-step-body">
           <span className="journey-step-title">{t("journey.arrival")}</span>
@@ -300,6 +308,7 @@ function JourneyCard({
 }) {
   const { t, tp } = useI18n();
   const first = journey.legs.find((leg) => leg.kind === "transit");
+  const zones = journeyZones(journey);
 
   return (
     <div className={`journey ${selected ? "is-selected" : ""}`}>
@@ -307,7 +316,7 @@ function JourneyCard({
         <div className="journey-head">
           <span className="journey-duration">{formatDuration(journey.durationSeconds)}</span>
           <span className="journey-times">
-            {formatClock(journey.departure)} → {formatClock(journey.arrival)}
+            {formatClock(journey.departure, zones.from)} → {formatClock(journey.arrival, zones.to)}
           </span>
         </div>
 
@@ -333,7 +342,7 @@ function JourneyCard({
         </div>
 
         <div className="journey-foot">
-          {first && <span>{t("journey.departure", { when: formatDeparture(first.departure) })}</span>}
+          {first && <span>{t("journey.departure", { when: formatDeparture(first.departure, first.fromZone) })}</span>}
           <span>
             {journey.transfers === 0 ? t("journey.noTransfer") : tp("journey.transfers", journey.transfers)}
           </span>
@@ -367,7 +376,7 @@ function PlacePicker({
   homeWork,
 }: {
   placeholder: string;
-  near: LonLat;
+  near: LonLat | null;
   /** « Ma position » n'est offerte que si aucun autre point ne l'est déjà. */
   withCurrentLocation: boolean;
   onPick: (place: Place) => void;
@@ -495,7 +504,7 @@ interface ItineraryPanelProps {
   /** Le parcours entier, dans l'ordre : départ, étapes, arrivée. */
   stops: RouteStop[];
   /** Vers quoi biaiser la recherche d'un point. */
-  near: LonLat;
+  near: LonLat | null;
   /** Vrai quand tous les points du parcours ont une position connue. */
   ready: boolean;
   geolocating: boolean;
@@ -749,7 +758,7 @@ export function ItineraryPanel({
         ))}
       </div>
 
-      {whenChoices.depart && <WhenPicker when={when} onChange={onWhenChange} arrive={whenChoices.arrive} />}
+      {whenChoices.depart && <WhenPicker when={when} onChange={onWhenChange} arrive={whenChoices.arrive} elsewhere={mode === "transit" && !!journeys?.some(isElsewhere)} />}
 
       {/* Seul ce qui suit défile : départ, arrivée, modes et croix restent en
           haut. Faire tout monter d'un bloc emportait la croix avec le reste,
@@ -868,7 +877,18 @@ function inAnHour(): number {
   return Math.ceil((Date.now() + 3600_000) / 300_000) * 300_000;
 }
 
-function WhenPicker({ when, onChange, arrive }: { when: TripWhen; onChange: (when: TripWhen) => void; arrive: boolean }) {
+function WhenPicker({
+  when,
+  onChange,
+  arrive,
+  elsewhere,
+}: {
+  when: TripWhen;
+  onChange: (when: TripWhen) => void;
+  arrive: boolean;
+  /** Le trajet se lit à une autre heure que celle du téléphone, qui est celle qu'on règle ici. */
+  elsewhere: boolean;
+}) {
   const { t } = useI18n();
   const kind = when?.kind ?? "now";
   const kinds: ("now" | "depart" | "arrive")[] = ["now", "depart", ...(arrive || kind === "arrive" ? ["arrive" as const] : [])];
@@ -888,6 +908,7 @@ function WhenPicker({ when, onChange, arrive }: { when: TripWhen; onChange: (whe
         ))}
       </div>
       {when && <WhenAt at={when.at} onChange={(at) => onChange({ kind: when.kind, at })} />}
+      {when && elsewhere && <p className="itinerary-when-result">{t("itinerary.when.phoneTime")}</p>}
     </div>
   );
 }

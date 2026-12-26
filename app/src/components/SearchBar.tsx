@@ -18,6 +18,7 @@ import { useStopBadges } from "../search/useStopBadges";
 import type { LineChip } from "../utils/markerImage";
 import { LiveResults, type LiveSearchRow } from "../live";
 import { normalizeText } from "../search/textMatch";
+import { viewFocus } from "../search/mapFocus";
 
 /**
  * Les mots qui désignent chaque rôle, en plus de son libellé affiché. On tape
@@ -68,7 +69,7 @@ interface SearchBarProps {
    * recherche partait de Paris, où qu'on soit — « Bourbaki » proposait Bayonne,
    * Béziers et Moscou avant l'arrêt d'à côté.
    */
-  near?: LonLat;
+  near?: LonLat | null;
   /**
    * Une ligne des modes en direct a été choisie (`src/live/search.ts`) :
    * afficher toutes les stations, ouvrir l'une d'elles, partir sur un réseau.
@@ -397,7 +398,7 @@ export function SearchBar({ onSelectPlace, homeWork, onRouteTo, onSearchBrand, c
           {!assigning && (
             <LiveResults
               query={trimmed}
-              near={near ?? CONFIG.DEFAULT_CENTER}
+              near={near ?? viewFocus()}
               onAction={(row) => {
                 setOpen(false);
                 (document.activeElement as HTMLElement | null)?.blur();

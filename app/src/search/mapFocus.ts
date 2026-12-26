@@ -1,4 +1,5 @@
 import type { Map as MLMap } from "maplibre-gl";
+import { CONFIG } from "../config";
 
 // ---------------------------------------------------------------------------
 // L'endroit que la carte montre, pour la recherche (demande explicite du
@@ -25,4 +26,9 @@ export function mapFocus(): { lon: number; lat: number; zoom: number } | null {
   } catch {
     return null; // carte en cours de destruction
   }
+}
+
+/** Le centre et le zoom affichés, ou la vue d'ouverture à défaut. */
+export function viewFocus(): { lon: number; lat: number; zoom: number } {
+  return mapFocus() ?? { ...CONFIG.DEFAULT_CENTER, zoom: CONFIG.DEFAULT_ZOOM };
 }

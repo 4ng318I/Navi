@@ -274,6 +274,8 @@ export const CONFIG = {
   // Adresse publique du projet : le contact placé dans les `User-Agent`
   // envoyés aux services. Jamais une adresse personnelle.
   PROJECT_URL: "https://github.com/Gris-S/my-osm",
+  // Pas `/releases/latest` : il ignore les pré-versions, et toutes le sont (404 mesuré).
+  RELEASES_API_URL: "https://api.github.com/repos/Gris-S/my-osm/releases?per_page=10",
   // Page de soutien de l'auteur, au bas du menu principal.
   //
   // C'est un **lien**, et surtout pas le bouton que Buy Me a Coffee propose :
@@ -542,6 +544,9 @@ export const CONFIG = {
   // Réglage de Photon (`photonSearchUrl`, mesures dans son commentaire) : le
   // zoom de la vue, borné — en vue du pays, rester large ; au pied d'un
   // immeuble, ne pas se limiter à la rue — et la prime à la notoriété d'un nom.
+  // En dessous, la vue couvre des continents : son centre n'oriente plus rien.
+  // « London » depuis la carte du monde rendait d'abord ceux du Cameroun.
+  SEARCH_WORLD_ZOOM: 3,
   SEARCH_BIAS_MIN_ZOOM: 5,
   SEARCH_BIAS_MAX_ZOOM: 17,
   SEARCH_NAME_PROMINENCE: 0.2,
@@ -810,13 +815,13 @@ export const CONFIG = {
   // à l'échelle du pays, et il y en a plus de deux mille.
   TRAFFIC_MIN_ZOOM: 8,
 
-  // Centre initial de la carte + pays de travail prioritaire.
-  // Paris, France par défaut (déduit de ta position) — modifiable librement.
-  DEFAULT_CENTER: { lon: 2.3522, lat: 48.8566 },
-  // Zoom d'ouverture : les tuiles ne portent toute la densité de commerces qu'à
-  // partir du zoom 14 (avant, seulement les lieux majeurs). Ouvrir la carte à
-  // 14 donne donc d'emblée une vue peuplée.
-  DEFAULT_ZOOM: 14,
+  // La toute première ouverture montre le monde (demande explicite, 25 décembre
+  // 2026) ; ensuite la carte rouvre où on l'a quittée (`services/lastView.ts`).
+  DEFAULT_CENTER: { lon: 10, lat: 30 },
+  DEFAULT_ZOOM: 1,
+  // Zoom posé sur une position connue : les tuiles ne portent toute la densité
+  // de commerces qu'à partir de 14 (avant, seulement les lieux majeurs).
+  LOCATE_ZOOM: 14,
 
   // En dessous de ce niveau de zoom, aucun commerce n'est affiché. Les tuiles
   // ne portent de toute façon que les lieux majeurs avant le zoom 14 : la

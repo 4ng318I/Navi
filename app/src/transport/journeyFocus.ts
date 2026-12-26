@@ -21,6 +21,7 @@ export interface FollowedBoarding {
   /** L'indice de la ligne (« 111 », « A »), tel que la pastille l'écrit. */
   label: string;
   departure: Date;
+  timeZone?: string;
   direction?: string;
 }
 
@@ -47,7 +48,7 @@ export function boardingAt(journey: TransitJourney | null, place: LonLat): Follo
     const first = leg.stops?.[0];
     if (leg.kind !== "transit" || !leg.line?.label || !first) continue;
     if (distance(place, first) <= SAME_STOP_METERS) {
-      return { label: leg.line.label, departure: leg.departure, direction: leg.direction };
+      return { label: leg.line.label, departure: leg.departure, timeZone: leg.fromZone, direction: leg.direction };
     }
   }
   return null;

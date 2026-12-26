@@ -15,6 +15,7 @@ import { canDetectConnection, describeConnection } from "../services/offline/net
 import { useOfflinePrefs } from "../hooks/useOfflinePrefs";
 import { resolveVectorTemplate } from "../services/offline/download";
 import type { LonLat } from "../types";
+import { viewFocus } from "../search/mapFocus";
 import { useI18n, type TranslationKey } from "../i18n";
 import { useBackClose } from "../hooks/useBackClose";
 
@@ -54,7 +55,8 @@ function bboxPolygon([w, s, e, n]: Bbox): AreaGeometry {
 }
 
 interface Props {
-  center: LonLat;
+  /** Le lieu ouvert ou la position ; `null` : ce que la carte montre. */
+  center: LonLat | null;
   onClose: () => void;
 }
 
@@ -108,12 +110,15 @@ function DownloadPanelContent({ center, onClose }: Props) {
   const { t, tp, locale } = useI18n();
   const mapNode = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const [view] = useState(viewFocus);
+  const { lon, lat } = center ?? view;
+  const startZoom = center ? PICK_START_ZOOM : Math.min(PICK_START_ZOOM, view.zoom);
 
   // La zone touchée, avec son contour ; `null` tant que rien n'est choisi.
   const [selection, setSelection] = useState<Boundary | null>(null);
   const bbox = selection?.bbox ?? null;
   // Ce qu'un toucher viserait au zoom courant de la carte réduite.
-  const [pickLevel, setPickLevel] = useState<BoundaryLevel>(() => levelForZoom(PICK_START_ZOOM));
+  const [pickLevel, setPickLevel] = useState<BoundaryLevel>(() => levelForZoom(startZoom));
   const [lookup, setLookup] = useState<"idle" | "searching" | "none" | "failed">("idle");
   const [mapReady, setMapReady] = useState(false);
   const [detail, setDetail] = useState<OfflineRegion["detail"]>("places");
@@ -174,8 +179,8 @@ function DownloadPanelContent({ center, onClose }: Props) {
       container: mapNode.current,
       // Le même fond clair que la carte principale (`styles/appleLight.ts`).
       style: APPLE_LIGHT_STYLE,
-      center: [center.lon, center.lat],
-      zoom: PICK_START_ZOOM,
+      center: [lon, lat],
+      zoom: startZoom,
       attributionControl: false,
     });
     mapRef.current = map;
@@ -220,7 +225,7 @@ function DownloadPanelContent({ center, onClose }: Props) {
       mapRef.current = null;
       setMapReady(false);
     };
-  }, [center.lon, center.lat]);
+  }, [lon, lat, startZoom]);
 
   // --- Choisir une zone d'un toucher ---------------------------------------
   //

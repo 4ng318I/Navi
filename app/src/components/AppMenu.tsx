@@ -1,3 +1,4 @@
+import { UpdateCheck } from "./AppUpdates";
 import { lazy, Suspense, useEffect, useRef, useState, memo } from "react";
 import { Coffee, Download, FolderOpen, History, KeyRound, MapPinPlus, Menu, Moon, Scale, Settings, Sun, SunMoon, ToggleRight, TrainFront, X } from "lucide-react";
 import type { AutoSource, Theme } from "../hooks/useTheme";
@@ -63,7 +64,7 @@ interface AppMenuProps {
    * Centre de la carte principale, pour ouvrir la carte de sélection du
    * téléchargement là où l'utilisateur regarde plutôt qu'à Paris.
    */
-  center: LonLat;
+  center: LonLat | null;
   /**
    * Les crédits des sources de carte en vigueur, relevés par `MapView`.
    * Ils vivent au bas de ce menu depuis qu'ils ne barrent plus la carte.
@@ -342,6 +343,7 @@ export const AppMenu = memo(function AppMenu({ theme, center, credits, auto, aut
               {/* La version, sous les crédits : `package.json`, injectée par
                   `vite.config.ts`. */}
               <p className="app-menu-version">{t("menu.version", { version: __APP_VERSION__ })}</p>
+              <UpdateCheck />
             </div>
           </div>
         )}

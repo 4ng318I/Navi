@@ -69,9 +69,13 @@
 # chargée sans clé ; services optionnels à clé).
 AntiFeatures:
   NonFreeNet:
-    en-US: Esri imagery abroad; optional TomTom, Mapillary, PRIM, Météo-France
+    en-US: Esri imagery abroad; web search via DuckDuckGo (on request); fuel stations
+      from Pumperly; optional TomTom, Mapillary, PRIM, Météo-France
   TetheredNet:
-    en-US: OpenFreeMap, Photon, Nominatim, OSRM, Overpass and Transitous
+    en-US: OpenFreeMap, IGN Géoplateforme, terrain tiles on AWS; Photon, Nominatim,
+      Base Adresse Nationale; OSRM, Valhalla, BRouter, Transitous; Overpass and the
+      OpenStreetMap API; Wikipedia, Wikidata; Bison Futé, Île-de-France Mobilités
+      open data, French fuel prices, Open-Meteo, CityBikes
 Categories:
   - Navigation
   - Public Transport

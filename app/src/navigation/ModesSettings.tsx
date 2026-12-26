@@ -68,7 +68,7 @@ export function ModesSettings() {
         onChange={setTransitStationsEnabled}
       />
       <GetOffRow />
-      <MusicModes />
+      {__MUSIC__ && <MusicModes />}
       {__RUN_MODE__ && (
         <ModeRow
           icon={Flag}

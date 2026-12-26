@@ -126,6 +126,9 @@ export default defineConfig({
     // Le mode course, absent de la version Docker. Une constante : le code du
     // bouton et du bandeau n'est alors jamais rendu.
     __RUN_MODE__: JSON.stringify(TARGET !== 'docker'),
+    // La musique pendant la navigation, absente de l'APK « sans musique »
+    // (`npm run apk:release:sans-musique`), que Play Protect ne bloque pas.
+    __MUSIC__: JSON.stringify(process.env.MYOSM_MUSIC !== '0'),
   },
   plugins: [
     react(),

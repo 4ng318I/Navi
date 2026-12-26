@@ -10,7 +10,8 @@ import { rememberStopLines } from "../transport/stopLinesStore";
 import { loadDepartures, loadStationLines } from "../transport/stations";
 import type { LineChip } from "../utils/markerImage";
 import type { Place } from "../types";
-import { currentLocale, t, tp, useI18n } from "../i18n";
+import { t, tp, useI18n } from "../i18n";
+import { formatClock } from "../utils/clock";
 
 // ---------------------------------------------------------------------------
 // Prochains passages à un arrêt ou dans une gare.
@@ -48,8 +49,8 @@ function formatWait(departure: Departure): string {
   return formatTime(departure);
 }
 
-function formatTime(departure: Departure): string {
-  return departure.at.toLocaleTimeString(currentLocale(), { hour: "2-digit", minute: "2-digit" });
+function formatTime(departure: Pick<Departure, "at" | "timeZone">): string {
+  return formatClock(departure.at, departure.timeZone);
 }
 
 /**
@@ -156,7 +157,7 @@ function LineCard({
     <div className={`line-card ${followed ? "is-followed" : ""}`}>
       {followed && (
         <p className="line-followed">
-          {t("departures.yourJourney", { time: formatTime({ at: followed.departure } as Departure) })}
+          {t("departures.yourJourney", { time: formatTime({ at: followed.departure, timeZone: followed.timeZone }) })}
         </p>
       )}
       <button className="line-summary" onClick={onToggle} aria-expanded={open}>

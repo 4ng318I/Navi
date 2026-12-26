@@ -39,6 +39,9 @@ export interface TransitLeg {
   kind: TransitLegKind;
   departure: Date;
   arrival: Date;
+  /** Fuseaux de la montée et de la descente : un train de nuit peut en changer. */
+  fromZone?: string;
+  toZone?: string;
   durationSeconds: number;
   from?: string;
   to?: string;
@@ -120,6 +123,8 @@ function toTransitLeg(leg: JourneyLeg): TransitLeg {
     kind: leg.kind,
     departure: new Date(leg.departAt),
     arrival: new Date(leg.arriveAt),
+    fromZone: leg.from.timeZone,
+    toZone: leg.to.timeZone,
     durationSeconds: leg.durationSeconds ?? seconds(leg.departAt, leg.arriveAt),
     from: leg.from.name || undefined,
     to: leg.to.name || undefined,

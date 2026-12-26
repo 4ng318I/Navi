@@ -4,6 +4,7 @@ import type { LonLat } from "../types";
 import { t } from "../i18n";
 import type { TransitJourney, TransitLeg, TransitLegKind, TransitLine, TransitStop } from "../transport/journeyView";
 import { setCapped } from "../utils/capped";
+import { fromWallClock, wallClock } from "../utils/clock";
 
 // ---------------------------------------------------------------------------
 // Itinéraires en transports en commun.
@@ -86,10 +87,11 @@ interface NavitiaResponse {
 /**
  * `20260901T182027` -> `Date`.
  *
- * Navitia rend l'heure **locale du réseau** (Europe/Paris), sans décalage :
- * elle est donc reconstruite comme une date locale, ce qui est juste pour un
- * appareil à l'heure française — le seul cas d'usage d'un réseau francilien.
+ * Navitia rend et attend l'heure **locale du réseau**, sans décalage : elle se
+ * convertit dans ce fuseau, quel que soit celui du téléphone.
  */
+const NETWORK_ZONE = "Europe/Paris";
+
 function parseNavitiaDate(value: string): Date {
   const year = Number(value.slice(0, 4));
   const month = Number(value.slice(4, 6));
@@ -97,7 +99,7 @@ function parseNavitiaDate(value: string): Date {
   const hour = Number(value.slice(9, 11));
   const minute = Number(value.slice(11, 13));
   const second = Number(value.slice(13, 15));
-  return new Date(year, month - 1, day, hour, minute, second);
+  return new Date(fromWallClock(Date.UTC(year, month - 1, day, hour, minute, second), NETWORK_ZONE));
 }
 
 /**
@@ -175,6 +177,8 @@ function legFromSection(section: NavitiaSection): TransitLeg | null {
     kind,
     departure: parseNavitiaDate(section.departure_date_time),
     arrival: parseNavitiaDate(section.arrival_date_time),
+    fromZone: NETWORK_ZONE,
+    toZone: NETWORK_ZONE,
     durationSeconds: section.duration ?? 0,
     from: served[0] ?? stripCommune(section.from?.name),
     to: served[served.length - 1] ?? stripCommune(section.to?.name),
@@ -348,11 +352,7 @@ interface NavitiaDeparturesResponse {
 
 /** `Date` -> `20260901T182027`, le format que Navitia attend en paramètre. */
 function toNavitiaDate(date: Date): string {
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return (
-    `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}` +
-    `T${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`
-  );
+  return new Date(wallClock(date.getTime(), NETWORK_ZONE)).toISOString().slice(0, 19).replace(/[-:]/g, "");
 }
 
 const departuresCache = new Map<string, CacheEntry<NextDeparture[]>>();

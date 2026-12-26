@@ -90,6 +90,11 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
+
+    // L'APK « sans musique » : ce manifeste retire l'écoute des notifications.
+    if (System.getenv("MYOSM_MUSIC") == "0") {
+        sourceSets.release.manifest.srcFile 'src/sansMusique/AndroidManifest.xml'
+    }
 }
 
 repositories {

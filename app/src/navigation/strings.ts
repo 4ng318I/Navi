@@ -262,6 +262,9 @@ const fr = {
     "Sert uniquement à afficher et contrôler votre musique pendant la navigation. Android demande pour cela d'autoriser MY OSM dans « Accès aux notifications ». Aucune donnée n'est collectée.",
   "settings.music.hint.granted":
     "Sert uniquement à afficher et contrôler votre musique pendant la navigation. Aucune donnée n'est collectée.",
+  "settings.music.edition": "Télécharger la version avec musique",
+  "settings.music.hint.edition":
+    "Cette version n'a pas la commande de la musique. L'autre version l'ajoute : elle demande l'accès aux notifications, qu'Android exige pour voir les lecteurs, et Play Protect peut la bloquer dans certains pays. Elle s'installe par-dessus celle-ci, sans rien effacer.",
   "settings.music.hint.web": "Disponible dans l'application Android seulement.",
 
   // Guidage en transports en commun
@@ -637,6 +640,9 @@ const en: NavDict = {
     "Only used to show and control your music during navigation. Android requires allowing MY OSM under “Notification access” for this. No data is collected.",
   "settings.music.hint.granted":
     "Only used to show and control your music during navigation. No data is collected.",
+  "settings.music.edition": "Download the edition with music",
+  "settings.music.hint.edition":
+    "This edition has no music controls. The other one adds them: it asks for notification access, which Android requires to see music players, and Play Protect may block it in some countries. It installs over this one and keeps your data.",
   "settings.music.hint.web": "Available in the Android app only.",
 
   "transit.startAria": "Start navigation for this journey",

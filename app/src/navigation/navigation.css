@@ -1828,7 +1828,14 @@
   gap: 10px;
 }
 
-.nav-resume-actions button {
+.nav-resume-actions a {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+
+.nav-resume-actions button,
+.nav-resume-actions a {
   flex: 1;
   min-height: 46px;
   border-radius: 14px;
@@ -2462,6 +2469,7 @@
 /* Réglage « Musique pendant le guidage » */
 .nav-settings-button {
   display: inline-flex;
+  text-decoration: none;
   align-items: center;
   margin-top: 4px;
   padding: 8px 14px;
