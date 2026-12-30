@@ -2,6 +2,7 @@ import { CONFIG, type RoadMode } from "../config";
 import type { LonLat, RouteResult } from "../types";
 import { t } from "../i18n";
 import { BikeRouteError, fetchBikeOptions } from "./bikeRouting";
+import { DeadlineError, withDeadline } from "./deadline";
 import { hasNativeRescue, rescuedFetch } from "./native";
 
 // Chaque mode a sa propre instance OSRM (profil dédié) + le segment "profile"
@@ -55,15 +56,21 @@ export async function getRoute(mode: RoadMode, points: LonLat[]): Promise<RouteR
   if (!navigator.onLine && !hasNativeRescue(url)) throw new Error(t("error.routeOffline"));
 
   let res: Response;
+  let data: OsrmResponse;
   try {
-    res = await rescuedFetch(url);
-  } catch {
+    // La lecture du corps est dans le délai : un serveur peut aussi se taire
+    // après les en-têtes.
+    [res, data] = await withDeadline(CONFIG.ROUTE_TIMEOUT_MS, undefined, async (signal) => {
+      const answer = await rescuedFetch(url, { signal });
+      return [answer, answer.ok ? await answer.json() : { code: "", routes: [] }] as [Response, OsrmResponse];
+    });
+  } catch (error) {
+    if (error instanceof DeadlineError) throw new Error(t("error.routeTimeout"));
     // `fetch` ne distingue pas le réseau coupé d'un serveur injoignable : dans
     // les deux cas, ce qui manque à l'utilisateur est une connexion.
     throw new Error(t("error.routeOffline"));
   }
   if (!res.ok) throw new Error(t("error.routeFailed", { status: res.status }));
-  const data: OsrmResponse = await res.json();
   if (data.code !== "Ok" || !data.routes.length) {
     throw new Error(t("error.noRoute"));
   }

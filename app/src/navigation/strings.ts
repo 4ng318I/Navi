@@ -415,6 +415,7 @@ const fr = {
   // Erreurs
   "car.errorNoRoute": "Aucun itinéraire routier entre ces points.",
   "car.errorService": "Service d'itinéraire indisponible ({status}).",
+  "car.errorTimeout": "Le service d'itinéraire ne répond pas. Réessayez dans un instant.",
 
   "sim.startDrive": "Simuler la conduite",
   "sim.stopDrive": "Arrêter la simulation",
@@ -777,6 +778,7 @@ const en: NavDict = {
 
   "car.errorNoRoute": "No road route between these points.",
   "car.errorService": "Routing service unavailable ({status}).",
+  "car.errorTimeout": "The routing service is not answering. Try again in a moment.",
 
   "sim.startDrive": "Simulate driving",
   "sim.stopDrive": "Stop the simulation",

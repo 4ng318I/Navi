@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { CONFIG } from "../config";
 import type { LonLat } from "../types";
 import { t } from "../i18n";
 
@@ -115,7 +116,7 @@ export function useGeolocation() {
               : "geo.unavailable";
         setState((s) => ({ ...s, loading: false, error: t(phrase) }));
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: CONFIG.LOCATE_TIMEOUT_MS }
     );
   }, []);
 

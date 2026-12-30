@@ -1,5 +1,6 @@
 import { CONFIG } from "../../config";
 import type { LonLat, RouteResult, TripWhen } from "../../types";
+import { DeadlineError, withDeadline } from "../../services/deadline";
 import { hasNativeRescue, rescuedFetch } from "../../services/native";
 import { distance } from "../geo";
 import { navText } from "../strings";
@@ -237,7 +238,15 @@ export async function getCarRoutes(
   // l'échec, et non le drapeau, qui dit qu'on est hors ligne.
   const engineUrl = hasLiveEngine() ? CONFIG.TOMTOM_ROUTING_URL : CONFIG.OSRM_ROUTING.driving;
   if (!navigator.onLine && !hasNativeRescue(engineUrl)) throw new Error(navText("nav.errorOffline"));
-  return hasLiveEngine() ? fetchTomTom(points, options) : [await fetchOsrm(points, options)];
+  try {
+    return await withDeadline(CONFIG.ROUTE_TIMEOUT_MS, options.signal, async (signal) => {
+      const limited = { ...options, signal };
+      return hasLiveEngine() ? fetchTomTom(points, limited) : [await fetchOsrm(points, limited)];
+    });
+  } catch (error) {
+    if (error instanceof DeadlineError) throw new Error(navText("car.errorTimeout"));
+    throw error;
+  }
 }
 
 // ---------------------------------------------------------------------------

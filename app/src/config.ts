@@ -575,6 +575,12 @@ export const CONFIG = {
   // d'une position relevée des heures plus tôt, à plusieurs kilomètres — le GPS
   // ne répondait plus, et l'ancienne position servait sans rien dire.
   ROUTE_POSITION_MAX_AGE_MS: 2 * 60_000,
+  // Au-delà, un calcul d'itinéraire est abandonné et le panneau le dit
+  // (`services/deadline.ts`).
+  ROUTE_TIMEOUT_MS: 20_000,
+  // Sans service de localisation par réseau (GrapheneOS, LineageOS sans
+  // Google), un premier relevé GPS à froid dépasse couramment dix secondes.
+  LOCATE_TIMEOUT_MS: 45_000,
 
   // Nombre de départs suivants montrés sous une étape dépliée : de quoi savoir
   // ce qu'on risque en ratant sa correspondance, sans transformer la frise en

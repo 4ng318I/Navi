@@ -767,7 +767,9 @@ export function ItineraryPanel({
       {!ready && !geolocating && (
         <div className="itinerary-status">{t("itinerary.needOrigin")}</div>
       )}
-      {(geolocating || (ready && loading)) && <div className="itinerary-status">{t("itinerary.computing")}</div>}
+      {/* Attendre le GPS et attendre un serveur ne se règlent pas pareil : le dire. */}
+      {geolocating && <div className="itinerary-status">{t("itinerary.locating")}</div>}
+      {ready && loading && <div className="itinerary-status">{t("itinerary.computing")}</div>}
       {ready && error && !loading && <div className="itinerary-status is-error">{error}</div>}
       {ready && !loading && !error && mode === "transit" && journeys && journeys.length === 0 && (
         <div className="itinerary-status">

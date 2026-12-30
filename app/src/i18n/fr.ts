@@ -40,7 +40,7 @@ export const fr = {
   "geo.denied": "Géolocalisation refusée — autorisez-la dans les réglages du téléphone.",
   "geo.unavailable": "Position indisponible pour le moment.",
   "geo.timeout":
-    "Aucune position au bout de dix secondes — vérifiez que la localisation est activée, et autorisée pour MY OSM dans les réglages du téléphone.",
+    "Aucune position trouvée — vérifiez que la localisation est activée, et autorisée pour MY OSM dans les réglages du téléphone.",
 
   // Recherche d'enseigne
   "brand.loading": "recherche…",
@@ -601,6 +601,7 @@ export const fr = {
   "itinerary.stepsFull": "Maximum de {count} étapes atteint",
   "itinerary.needOrigin": "Choisis un point de départ, ou active la géolocalisation.",
   "itinerary.computing": "Calcul de l'itinéraire…",
+  "itinerary.locating": "En attente de votre position (GPS)…",
   "itinerary.noTransit": "Aucun trajet en transports pour ce parcours.",
   "itinerary.noTransitSteps": "Aucun trajet en transports desservant toutes les étapes.",
   "itinerary.when.label": "Quand partir",
@@ -651,6 +652,7 @@ export const fr = {
   "error.unknown": "Erreur inconnue",
   "error.noRoute": "Aucun itinéraire trouvé",
   "error.routeFailed": "Calcul d'itinéraire échoué ({status})",
+  "error.routeTimeout": "Le service d'itinéraire ne répond pas. Réessayez dans un instant.",
   // Le calcul est **distant** (OSRM, TomTom) : il n'y a pas de moteur embarqué,
   // et hors ligne il n'y a donc rien à rendre. Sans cette phrase, c'est le
   // « Failed to fetch » du navigateur qui s'affichait, en anglais.

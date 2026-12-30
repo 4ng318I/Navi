@@ -1276,7 +1276,9 @@ export default function App() {
           onAddStop={handleAddStop}
           onRemoveStop={handleRemoveStop}
           onMoveStop={handleMoveStop}
-          route={route}
+          // TomTom suffit : le panneau n'attend plus OSRM quand la réponse qui
+          // connaît le trafic est déjà là, et n'en montre pas l'échec.
+          route={route ?? carEta?.result ?? null}
           routeEvents={routeEvents}
           // La durée en voiture porte sa marge (`withMargin`), que le calcul
           // vienne de TomTom ou, sans clé, d'OSRM.
@@ -1302,8 +1304,8 @@ export default function App() {
           journeys={journeys}
           journeyIndex={journeyIndex}
           onSelectJourney={setJourneyIndex}
-          loading={routeLoading}
-          error={routeError}
+          loading={routeLoading && !carEta}
+          error={carEta ? null : routeError}
           onClose={handleCloseItinerary}
           onStartNavigation={handleStartNavigation}
           homeWork={homeWork}
