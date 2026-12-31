@@ -11,8 +11,36 @@ Licencia: GPL-3.0-or-later, igual que el original (ver [LICENSE](LICENSE)).
 - La ruta en coche aparece en cuanto responde TomTom, sin esperar al servidor OSRM.
 - Un servidor de rutas que no contesta da un aviso a los 20 segundos.
 - El GPS dispone de 45 segundos para encontrar la primera posición.
+- Si TomTom rechaza la clave, la app lo explica en vez de parecer que sigue cargando.
 - Nombre e identificador propios, para instalarse junto a MY OSM.
 - El APK se genera con GitHub Actions. No se publica la imagen Docker.
+
+## Instalar
+
+De momento solo hay APK de prueba: pestaña **Actions** → última ejecución correcta de «APK» → **Artifacts** → **Navi-APK**.
+Es un ZIP con el APK dentro. Hace falta iniciar sesión en GitHub.
+
+Para tener tráfico, crea una clave gratuita en [TomTom](https://my.tomtom.com) y pégala en **Menu › API**. Debe poner «active».
+
+## Limitaciones
+
+- Versión alfa, en pruebas.
+- No funciona con Android Auto: se usa en la pantalla del móvil.
+- Los avisos oficiales de tráfico son solo de Francia. En el resto, los datos vienen de TomTom.
+- Interfaz en inglés y francés; español pendiente.
+
+## Desarrollo
+
+```bash
+git clone -c core.autocrlf=input https://github.com/4ng318I/Navi.git
+cd Navi
+git remote add upstream https://github.com/Gris-S/my-osm.git
+npm --prefix app ci
+npm --prefix app run dev     # http://localhost:5173
+npm --prefix app test
+```
+
+Hace falta Node.js 22. Las reglas de trabajo están en [CLAUDE.md](CLAUDE.md) y el estado en [docs/ESTADO.md](docs/ESTADO.md).
 
 ---
 

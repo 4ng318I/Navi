@@ -1,13 +1,46 @@
-# Navi (fork de MY OSM)
+# Navi — reglas para Claude Code
 
-Reglas de este fork; prevalecen sobre las del original, que siguen debajo:
+Navi es un navegador para el coche en Android, sin Google, con tráfico en vivo de TomTom.
+Es un fork de [MY OSM](https://github.com/Gris-S/my-osm), de Gris-S (GPL-3.0-or-later).
 
-- La versión sigue su propia línea, `0.2.0-alpha.N`, en `app/package.json`.
-- El APK lo construye GitHub Actions (`.github/workflows/apk.yml`). No se publica la imagen Docker.
-- Identificador: `io.github.x4ng318i.navi`. El paquete Java sigue siendo `org.osmlocal.plans`, para poder incorporar cambios del original.
-- Cambios pequeños y aislados, para no complicar esas incorporaciones. Mantener el crédito a Gris-S y la GPL.
+**Antes de empezar, lee `docs/ESTADO.md`** (qué funciona, qué falta y en qué orden).
+Antes de tocar una parte del código, lee solo su sección en `app/CLAUDE.md` (4.700 líneas, en francés): búscala con `grep -n "^#" app/CLAUDE.md`.
+
+Estas reglas prevalecen sobre las del original, que siguen al final.
+
+## Con el usuario
+- Respuestas en español, breves y sin jerga. No es programador.
+- No inventar: si algo no se ha comprobado, decirlo. Señalar errores y riesgos reales, sin críticas de relleno.
+- Hacer el trabajo completo, sin dejar ramas sin subir. Al final, lista ✅/❌ con la prueba de cada punto.
+- Lo que solo se puede ver en el móvil lo prueba él: decir exactamente qué debe tocar y qué debe ver.
+
+## Código
+- Cambios pequeños y aislados, para poder incorporar mejoras del original. No reformatear ni renombrar archivos.
+- El código va en `app/`. `apk/` es solo la envoltura Android.
+- Textos de pantalla en `app/src/i18n/` y `app/src/navigation/strings.ts`, siempre en todos los idiomas.
+- Cada fallo corregido lleva su prueba en `app/tests/` cuando se pueda probar sin móvil.
+- Antes de cada commit, todo en verde: `npm --prefix app test`, `npm --prefix app run lint` y `npm --prefix app run build`.
+
+## Versiones y APK
+- Subir la versión en cada entrega: `0.2.0-alpha.N` en `app/package.json` y `app/package-lock.json`.
+- El APK lo construye GitHub Actions (`.github/workflows/apk.yml`) al subir a `main`. No hace falta Android Studio.
+- Después de subir, comprobar que la ejecución de Actions termina bien.
+- No se publica la imagen Docker y no se usa `outils/save.sh`: el historial de Git es la copia de seguridad.
+- Identificador: `io.github.x4ng318i.navi`. No cambiarlo nunca: Android la trataría como otra app. El paquete Java sigue siendo `org.osmlocal.plans`.
+
+## No hacer nunca
+- Subir claves, contraseñas o el archivo de firma (`*.jks`). El repositorio es público.
+- Pedir al usuario que pegue una clave en el chat.
+- Quitar el crédito a Gris-S o cambiar la licencia GPL.
+- Añadir servicios de Google.
+- Presentar una ruta sin tráfico como si lo tuviera en cuenta.
+
+## Incorporar cambios del original
+`git fetch upstream` y `git merge upstream/main` en una rama aparte. Resolver conflictos conservando lo de Navi, pasar las pruebas y unir a `main`. No recuperar `.github/workflows/docker.yml`.
 
 ---
+
+# Reglas del proyecto original
 
 # MY OSM — consignes pour Claude
 

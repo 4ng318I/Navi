@@ -33,3 +33,8 @@ docs/reference-*/
 # Rapports et captures du parcours de vérification (outils/parcours.sh) : ils
 # décrivent un appareil et un instant, pas le projet.
 parcours/
+
+# Navi: claves de firma — jamás en el repositorio.
+*.jks
+*.keystore
+*.p12
