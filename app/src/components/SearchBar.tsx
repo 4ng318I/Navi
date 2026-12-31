@@ -528,6 +528,7 @@ function ResultRow({
   badges: Map<string, LineChip>;
   onSelect: (place: Place) => void;
 }) {
+  const { t } = useI18n();
   const { place } = entry;
   return (
     <button className="search-result" onClick={() => onSelect(place)}>
@@ -537,6 +538,7 @@ function ResultRow({
       <div className="search-result-text">
         <div className="search-result-name">{place.name}</div>
         {place.address && <div className="search-result-address">{place.address}</div>}
+        {place.missingNumber && <div className="search-result-warning">{t("search.noHouseNumber", { number: place.missingNumber })}</div>}
       </div>
     </button>
   );

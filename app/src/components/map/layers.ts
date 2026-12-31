@@ -5,8 +5,7 @@
 import * as maplibregl from "maplibre-gl";
 import type { Map as MLMap, StyleSpecification, FilterSpecification } from "maplibre-gl";
 import { CONFIG } from "../../config";
-import { APPLE_DARK_STYLE } from "../../styles/appleDark";
-import { APPLE_LIGHT_STYLE } from "../../styles/appleLight";
+import { MAP_DARK_STYLE, MAP_LIGHT_STYLE } from "../../styles/localNames";
 import { poiAllowOverlap, poiIconsOpacity, poiSortKey } from "./poiPick";
 import type { Basemap } from "../../hooks/useBasemap";
 import type { Theme } from "../../hooks/useTheme";
@@ -228,7 +227,7 @@ export function styleKey(theme: Theme, basemap: Basemap): string {
 
 export function resolveStyle(theme: Theme, basemap: Basemap): string | StyleSpecification {
   if (basemap === "satellite") return satelliteStyle(theme);
-  return theme === "dark" ? APPLE_DARK_STYLE : APPLE_LIGHT_STYLE;
+  return theme === "dark" ? MAP_DARK_STYLE : MAP_LIGHT_STYLE;
 }
 
 export function placesToGeoJSON(

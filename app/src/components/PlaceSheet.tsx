@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { safeWebLink } from "../utils/safe";
-import { Bookmark, BookmarkCheck, Check, ChevronDown, Clipboard, Clock, Globe, MapPin, Navigation, Phone, Plus, Share2, X } from "lucide-react";
+import { Bookmark, BookmarkCheck, Check, ChevronDown, Clipboard, Clock, Globe, MapPin, Navigation, Phone, Plus, Share2, TriangleAlert, X } from "lucide-react";
 import { getFilterGroup } from "../filters";
 import type { Place } from "../types";
 import { copyToClipboard, formatCoords } from "../utils/clipboard";
@@ -482,6 +482,14 @@ export function PlaceSheet({
               <MapPin size={17} />
             </span>
             <span className="sheet-info-value">{place.address}</span>
+          </div>
+        )}
+        {place.missingNumber && (
+          <div className="sheet-info-row">
+            <span className="sheet-info-icon">
+              <TriangleAlert size={17} />
+            </span>
+            <span className="sheet-info-value search-result-warning">{t("search.noHouseNumber", { number: place.missingNumber })}</span>
           </div>
         )}
         {publishedLink && (

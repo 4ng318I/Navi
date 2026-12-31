@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from "react";
-import { currentLang } from "../i18n";
+import { currentLang, isLang } from "../i18n";
 import { inLanguage, navText } from "./strings";
-import { SPOKEN_LANGUAGES } from "./voicePhrases";
 import { nativePlugin } from "../services/native";
 
 // ---------------------------------------------------------------------------
@@ -113,16 +112,15 @@ export function useVoiceAvailable(): boolean {
 }
 
 
-const LOCALES = { fr: "fr-FR", en: "en-GB" } as const;
+const LOCALES = { es: "es-ES", de: "de-DE" } as const;
 
 // --- Le choix de la voix (Paramètres › Navigation) ---------------------------
 //
 // Demande du 13 octobre 2026 : on choisit une **langue parmi celles déjà
 // téléchargées**, puis une de ses voix. Android ne dit pas si une voix est
 // masculine ou féminine — elle n'a qu'un nom de code : on les numérote, et
-// l'on donne à entendre. Les annonces, elles, ne sont écrites qu'en français
-// et en anglais : une voix d'une autre langue les lit avec son accent, et les
-// réglages le disent. **La voix choisie décide de la langue des annonces**
+// l'on donne à entendre. Les annonces, elles, ne sont écrites qu'en espagnol
+// et en allemand : seules ces voix-là sont proposées. **La voix choisie décide de la langue des annonces**
 // (`spokenLanguage`), quelle que soit celle de l'interface. Télécharger
 // une voix est l'affaire du moteur ; on ne peut qu'ouvrir son écran
 // (`openVoiceDownloads`).
@@ -147,7 +145,8 @@ interface ChosenVoice {
 function readChosen(): ChosenVoice | null {
   try {
     const parsed = JSON.parse(localStorage.getItem(VOICE_KEY) ?? "null") as Partial<ChosenVoice> | null;
-    return parsed && typeof parsed.name === "string" && typeof parsed.locale === "string"
+    // Une voix retenue avant (française, anglaise) ne sait dire aucune des deux langues.
+    return parsed && typeof parsed.name === "string" && typeof parsed.locale === "string" && spokenLanguageOf(parsed.locale)
       ? { name: parsed.name, locale: parsed.locale }
       : null;
   } catch {
@@ -181,15 +180,14 @@ export function chooseVoice(name: string, locale = ""): void {
 /** La langue qu'une voix sait dire parmi celles qu'on sait écrire, ou `null`. */
 export function spokenLanguageOf(locale: string): string | null {
   const lang = locale.slice(0, 2).toLowerCase();
-  return SPOKEN_LANGUAGES.includes(lang) ? lang : null;
+  return isLang(lang) ? lang : null;
 }
 
 /**
  * **La voix parle sa langue**, pas celle de l'interface (demande explicite,
- * 13 octobre 2026) : une voix française dit « tournez à gauche » même si
- * l'application est en anglais, une voix italienne « gira a sinistra ». Sans
- * voix choisie, ou pour une langue qu'on ne sait pas écrire, c'est la langue
- * de l'interface.
+ * 13 octobre 2026) : une voix allemande dit « links abbiegen » même si
+ * l'application est en espagnol. Sans voix choisie, c'est la langue de
+ * l'interface.
  */
 export function spokenLanguage(): string {
   return (chosen && spokenLanguageOf(chosen.locale)) ?? currentLang();
@@ -201,7 +199,7 @@ export function inSpokenLanguage<T>(compose: () => T): T {
 }
 
 /**
- * Les voix **déjà sur l'appareil**, toutes langues confondues, celles qui
+ * Les voix espagnoles et allemandes **déjà sur l'appareil**, celles qui
  * marchent sans réseau. Fonction pure sur la liste brute : testée.
  */
 export function installedVoices(all: { name: string; locale: string; network?: boolean; installed?: boolean }[]): DeviceVoice[] {
@@ -209,6 +207,7 @@ export function installedVoices(all: { name: string; locale: string; network?: b
     .filter((voice) => !voice.network && voice.installed !== false)
     // « fr-FR-language » est la voix par défaut de la région, pas une voix de plus.
     .filter((voice) => !/-language$/i.test(voice.name))
+    .filter((voice) => spokenLanguageOf(voice.locale) !== null)
     .map((voice) => ({ name: voice.name, locale: voice.locale, installed: true }))
     .sort((a, b) => a.locale.localeCompare(b.locale) || a.name.localeCompare(b.name));
 }
@@ -251,7 +250,7 @@ export function sampleVoice(name: string, locale = ""): void {
 /** Prononce, quel que soit le réglage : à l'appelant de le consulter (`speak`). */
 function say(text: string, flush = false, voice = chosenVoice()): void {
   probe();
-  const lang = LOCALES[currentLang()] ?? "fr-FR";
+  const lang = LOCALES[currentLang()];
   try {
     const native = plugin();
     if (native) {
@@ -301,8 +300,7 @@ export function spokenDistance(meters: number): string {
   }
   const km = meters < 4750 ? Math.round(meters / 500) / 2 : Math.round(meters / 1000);
   if (km === 1) return navText("voice.km1");
-  // La virgule partout, sauf en anglais — et dans la langue où l'on compose.
-  return navText("voice.km", { n: String(km).replace(".", navText("voice.km1").includes("kilometre") ? "." : ",") });
+  return navText("voice.km", { n: String(km).replace(".", ",") });
 }
 
 /** Ce que la voix retient d'un relevé à l'autre : la manœuvre, et combien d'annonces elle a eues. */

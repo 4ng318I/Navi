@@ -143,7 +143,7 @@ export function estimateContourBytes(f: Footprint, maxZoom: number): number {
   return footprintCount(f, maxZoom, CONFIG.CONTOUR_MIN_ZOOM) * CONFIG.CONTOUR_BYTES_PER_TILE_HINT;
 }
 
-/** « 57 Mo », « 1,1 Go » (« 1.1 GB » en anglais) — l'unité suit la taille, jamais de 1024 Mo. */
+/** « 57 MB », « 1,1 GB » — l'unité suit la taille, jamais de 1024 Mo. */
 export function formatBytes(bytes: number): string {
   const [unit, value, digits] =
     bytes < 1_000_000 ? ["kilobyte", bytes / 1000, 0]

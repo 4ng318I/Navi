@@ -104,12 +104,12 @@ describe("imagerie hors ligne : l'IGN seul, donc la France seule", () => {
 });
 
 describe("formatBytes — l'unité suit la langue", () => {
-  it("ko/Mo/Go et virgule en français, kB/MB/GB et point en anglais", () => {
+  it("virgule décimale en espagnol comme en allemand", () => {
     const plain = (text: string) => text.replace(/\s/g, " ");
-    setLang("fr");
-    expect([2_400_000_000, 57_000_000, 0].map((b) => plain(formatBytes(b)))).toEqual(["2,4 Go", "57 Mo", "0 ko"]);
-    setLang("en");
-    expect([2_400_000_000, 57_000_000, 0].map((b) => plain(formatBytes(b)))).toEqual(["2.4 GB", "57 MB", "0 kB"]);
-    setLang("fr");
+    setLang("es");
+    expect([2_400_000_000, 57_000_000, 0].map((b) => plain(formatBytes(b)))).toEqual(["2,4 GB", "57 MB", "0 kB"]);
+    setLang("de");
+    expect([2_400_000_000, 57_000_000, 0].map((b) => plain(formatBytes(b)))).toEqual(["2,4 GB", "57 MB", "0 kB"]);
+    setLang("es");
   });
 });

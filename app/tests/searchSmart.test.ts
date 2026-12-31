@@ -84,12 +84,12 @@ describe("recherche — catégories et enseignes", () => {
     expect(matchBrands(dict, "x")).toEqual([]);
   });
 
-  it("charge les langues du téléphone puis l'anglais, sans doublon", () => {
+  it("charge les langues du téléphone puis l'espagnol et l'allemand, sans doublon", () => {
     const langs = wantedLanguages(["fr-FR", "de"]);
     expect(langs[0]).toBe("fr");
     expect(langs).toContain("de");
-    expect(langs).toContain("en");
-    expect(wantedLanguages(["en-US"])).toEqual(["en", "fr"]);
+    expect(langs).toContain("es");
+    expect(wantedLanguages(["en-US"])).toEqual(["en", "es", "de"]);
     expect(new Set(langs).size).toBe(langs.length);
   });
 });

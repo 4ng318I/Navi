@@ -19,9 +19,12 @@
 //   stockage de l'application (`deviceStore.ts`), à l'abri d'un effacement de
 //   la WebView.
 //
-// Hors ligne et hors zone, une tuile **vide** plutôt qu'une erreur : c'est ce
-// que rendait le 504 du Service Worker, et MapLibre laisse alors la case vide
-// au lieu de remonter une erreur par tuile manquante.
+// Hors ligne et hors zone, une tuile est une **erreur**, et non une case vide
+// (31 décembre 2026) : MapLibre tenait la case vide pour une tuile chargée, la
+// gardait — trou noir jusqu'au redémarrage si la WebView se croyait hors ligne
+// à tort — et effaçait la tuile plus large qu'elle montrait en attendant. En
+// erreur, la tuile large reste, et `map/missingTiles.ts` redemande la bonne.
+// Les polices et pictogrammes, eux, restent rendus vides.
 //
 // **Hors ligne, le zoom maximal descend à celui des zones.** Une zone s'arrête
 // au zoom de son niveau (13 pour une région), la carte en demande 14 : toutes
@@ -39,9 +42,15 @@ import { cacheKeyFor, isStyleAssetUrl, tileRefFromUrl } from "./keys";
 import { assetPath, pathOf, readAnywhere } from "./blobStore";
 import { listRegions, prepareDeviceStorage, regionsRevisionNumber } from "./store";
 import { VECTOR_SOURCE_ID } from "../tilePois";
+import { anySignal } from "../../utils/signals";
 
 /** Le TileJSON des tuiles vectorielles : c'est lui qui annonce leur zoom maximal. */
 const TILEJSON_URL = "https://tiles.openfreemap.org/planet";
+
+/** Sans le moindre signe du serveur après ce délai, la tuile est en échec — et redemandée. */
+const TILE_ANSWER_MS = 25_000;
+/** Et pour en recevoir le corps, une fois la réponse commencée. */
+const TILE_BODY_MS = 60_000;
 
 const SCHEME = "zone";
 const PREFIX = `${SCHEME}://`;
@@ -206,19 +215,32 @@ export function installOfflineTiles(): boolean {
       }
     }
 
+    // Une connexion morte (bascule de réseau) ne répond ni oui ni non : la tuile
+    // restait « en chargement » pour toujours. Deux délais : le premier signe
+    // du serveur, puis le corps — long, un réseau lent n'est pas un réseau mort.
+    const watchdog = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const limit = (ms: number) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => watchdog.abort(), ms);
+    };
+    const signal = anySignal([abortController.signal, watchdog.signal]);
+    limit(TILE_ANSWER_MS);
+
     try {
       // `rescuedFetch` : `fetch`, puis le natif si la WebView refuse un réseau
       // que le téléphone a (voir `services/native.ts`). Hors du fond de carte,
       // c'est un `fetch` ordinaire.
       const res = hasNativeRescue(url)
-        ? await rescuedFetch(url, { method: params.method ?? "GET", headers: params.headers, signal: abortController.signal })
+        ? await rescuedFetch(url, { method: params.method ?? "GET", headers: params.headers, signal })
         : await fetch(url, {
             method: params.method ?? "GET",
             headers: params.headers,
             body: params.body,
             credentials: params.credentials,
-            signal: abortController.signal,
+            signal,
           });
+      limit(TILE_BODY_MS);
       if (!res.ok) {
         // La forme d'une `AJAXError` de MapLibre : le statut reste lisible.
         throw Object.assign(new Error(`${res.status} ${res.statusText}: ${url}`), {
@@ -235,17 +257,21 @@ export function installOfflineTiles(): boolean {
       };
     } catch (error) {
       if (abortController.signal.aborted) throw error;
-      // Hors ligne et hors zone : une case vide, pas une erreur par tuile.
-      // En ligne, l'échec est réel et remonte — une tuile vide mise en cache
-      // par la carte laisserait sinon un trou jusqu'au prochain lancement.
       if (!navigator.onLine && params.type !== "json" && params.type !== "string") {
         offlineTileStats.empty += 1;
         miss(url, params.type, "vide");
         noticeEmpty();
-        return { data: new ArrayBuffer(0) };
+        // Une police ou un pictogramme : vide, le texte s'en passe. Une tuile :
+        // en erreur, pour être redemandée (voir l'en-tête).
+        if (!tileRefFromUrl(url)) return { data: new ArrayBuffer(0) };
       }
       miss(url, params.type, String(error));
+      // Pas une `AbortError` : MapLibre la prendrait pour sa propre annulation,
+      // et laisserait la tuile « en chargement ».
+      if (watchdog.signal.aborted) throw new Error(`Délai dépassé : ${url}`);
       throw error;
+    } finally {
+      clearTimeout(timer);
     }
   });
 

@@ -42,12 +42,12 @@ describe("rerouteRetryDelayMs — l'attente après un recalcul raté", () => {
 describe("tripListTitle — la date d'un trajet selon la langue", () => {
   const trip = { startedAt: new Date(2026, 8, 14, 8, 32).getTime() } as Trip;
 
-  it("écrit jj/mm/aa en français", () => {
-    expect(tripListTitle(trip, "fr-FR")).toBe("14/09/26 · 08:32");
+  it("écrit jj/mm/aa en espagnol", () => {
+    expect(tripListTitle(trip, "es-ES")).toBe("14/09/26 · 08:32");
   });
 
-  it("écrit mm/jj/aa en anglais, même avec la locale britannique", () => {
-    expect(tripListTitle(trip, "en-GB")).toBe("09/14/26 · 08:32");
+  it("écrit jj.mm.aa en allemand", () => {
+    expect(tripListTitle(trip, "de-DE")).toBe("14.09.26 · 08:32");
   });
 });
 

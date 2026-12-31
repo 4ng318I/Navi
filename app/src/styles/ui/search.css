@@ -180,6 +180,13 @@
   margin-top: 1px;
 }
 
+/* Le numéro de rue demandé n'est pas connu : on irait à la rue. */
+.search-result-warning {
+  font-size: 13px;
+  color: var(--caution);
+  margin-top: 1px;
+}
+
 .search-result-loading {
   padding: 14px 14px 14px 66px;
   font-size: 14px;

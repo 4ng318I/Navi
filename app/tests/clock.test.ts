@@ -34,13 +34,13 @@ describe("heure d'un lieu", () => {
 });
 
 describe("langue de la recherche", () => {
-  afterEach(() => setLang("en"));
-  it("suit celle de l'application", () => {
+  afterEach(() => setLang("es"));
+  it("allemand tel quel ; espagnol inconnu de Photon, donc `default` (il refuse `es` par un 400)", () => {
     const lang = () => new URL(photonSearchUrl("London", { lon: 10, lat: 30 })).searchParams.get("lang");
-    setLang("en");
-    expect(lang()).toBe("en");
-    setLang("fr");
-    expect(lang()).toBe("fr");
+    setLang("de");
+    expect(lang()).toBe("de");
+    setLang("es");
+    expect(lang()).toBe("default");
   });
 });
 

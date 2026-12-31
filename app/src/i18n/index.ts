@@ -1,16 +1,12 @@
 import { useSyncExternalStore } from "react";
-import { fr, type Dict, type PluralKey, type TranslationKey } from "./fr";
-import { en } from "./en";
+import type { Dict, PluralKey, TranslationKey } from "./fr";
+import { de } from "./de";
+import { es } from "./es";
 
 // ---------------------------------------------------------------------------
-// Langue de l'interface (anglais par défaut, français au choix).
-//
-// **L'anglais est servi par défaut, y compris sur un téléphone en français.**
-// L'application est publiée pour un public international — ses descriptions,
-// ses captures et ses notes de version sont en anglais — et c'est dans cette
-// langue qu'elle doit se présenter à qui l'installe sans rien savoir d'elle.
-// Le francophone la repasse en français en deux touches, et « Système » reste
-// offert pour suivre l'appareil.
+// Langue de l'interface : **espagnol et allemand, et rien d'autre** (demande
+// explicite, 31 décembre 2026). L'espagnol est servi par défaut ; « Système »
+// suit l'appareil, et donne l'espagnol à un téléphone qui n'est pas en allemand.
 //
 // Ce n'est **pas** un hook comme les autres réglages persistés, et c'est
 // délibéré : la langue est lue par une quarantaine de composants, dont
@@ -26,40 +22,40 @@ import { en } from "./en";
 //
 // Deux règles à respecter en y touchant :
 //
-// - **`fr` est la référence.** Ses clés définissent le type `Dict` ; `en` est
-//   typé dessus, si bien qu'une traduction manquante ou en trop casse le build
-//   au lieu d'afficher une clé nue à l'utilisateur.
+// - **`fr` n'est que la référence** : ses clés définissent le type `Dict`, et le
+//   fichier n'entre pas dans l'application (`import type`). Il est gardé tel que
+//   le projet d'origine l'écrit : une phrase ajoutée là-bas casse le build ici
+//   tant qu'elle n'est pas traduite dans `es` et `de`.
 // - **Un composant qui affiche du texte appelle `useI18n()`**, même s'il ne se
 //   sert que de `t` : sans l'abonnement, il garderait l'ancienne langue jusqu'à
 //   son prochain rendu pour une autre raison. Et une valeur textuelle calculée
 //   par `useMemo` doit prendre `lang` dans ses dépendances.
 // ---------------------------------------------------------------------------
 
-export type Lang = "fr" | "en";
+export type Lang = "es" | "de";
 export type { PluralKey, TranslationKey };
 
 const STORAGE_KEY = "osm-local:lang";
 
-const DICTS: Record<Lang, Dict> = { fr, en };
+const DICTS: Record<Lang, Dict> = { es, de };
 
-/**
- * Locale de formatage des dates, heures et nombres.
- *
- * `en-GB` plutôt qu'`en-US` : l'application décrit un territoire où l'on
- * compte les heures de 0 à 24 et où le 9 août ne s'écrit pas 8/9.
- */
-const LOCALES: Record<Lang, string> = { fr: "fr-FR", en: "en-GB" };
+export function isLang(value: string | null): value is Lang {
+  return value === "es" || value === "de";
+}
+
+/** Locale de formatage des dates, heures et nombres. */
+const LOCALES: Record<Lang, string> = { es: "es-ES", de: "de-DE" };
 
 /** Ce que l'application sert quand personne n'a rien choisi. */
-const DEFAULT_LANG: Lang = "en";
+const DEFAULT_LANG: Lang = "es";
 
 function systemLang(): Lang {
   const tags = navigator.languages?.length ? navigator.languages : [navigator.language];
   for (const tag of tags) {
     const base = tag.toLowerCase().split("-")[0];
-    if (base === "fr" || base === "en") return base;
+    if (isLang(base)) return base;
   }
-  // Ni français ni anglais : on sert la langue par défaut de l'application
+  // Ni espagnol ni allemand : on sert la langue par défaut de l'application
   // plutôt qu'une traduction que l'appareil ne réclamait pas.
   return DEFAULT_LANG;
 }
@@ -69,15 +65,15 @@ function systemLang(): Lang {
  *
  * **« Système » s'écrit, il ne se déduit plus d'une absence.** Tant que
  * l'absence de valeur signifiait « suivre l'appareil », les deux se
- * confondaient sans dommage. Depuis que l'absence signifie « anglais », les
+ * confondaient sans dommage. Depuis que l'absence signifie « espagnol », les
  * distinguer est indispensable : sans cela, choisir « Système » puis rouvrir
- * l'application rendrait l'anglais, et l'option ne marcherait tout simplement
- * pas.
+ * l'application rendrait l'espagnol, et l'option ne marcherait tout simplement
+ * pas. Un ancien choix (`fr`, `en`) ne vaut plus rien : langue par défaut.
  */
 function readStored(): Lang | "system" | null {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    return stored === "fr" || stored === "en" || stored === "system" ? stored : null;
+    return isLang(stored) || stored === "system" ? stored : null;
   } catch {
     return null; // localStorage indisponible (mode privé, etc.)
   }
@@ -136,7 +132,7 @@ export function setLang(lang: Lang) {
  * Suit la langue de l'appareil, et **l'enregistre comme tel**.
  *
  * Ce choix s'écrivait autrefois en effaçant la clé, l'absence valant « suivre
- * l'appareil ». Ce n'est plus possible : l'absence vaut désormais « anglais »,
+ * l'appareil ». Ce n'est plus possible : l'absence vaut désormais « espagnol »,
  * et effacer reviendrait à annuler le choix qu'on vient de faire.
  */
 export function followSystemLang() {
@@ -153,7 +149,7 @@ export function currentLang(): Lang {
   return state.lang;
 }
 
-/** La locale de formatage en vigueur (`fr-FR`, `en-GB`). */
+/** La locale de formatage en vigueur (`es-ES`, `de-DE`). */
 export function currentLocale(): string {
   return LOCALES[state.lang];
 }
@@ -168,7 +164,7 @@ export type Vars = Record<string, string | number>;
  * changement de langue.
  */
 export function t(key: TranslationKey, vars?: Vars): string {
-  const template = DICTS[state.lang][key] ?? fr[key];
+  const template = DICTS[state.lang][key];
   if (!vars) return template;
   return template.replace(/\{(\w+)\}/g, (match, name: string) =>
     name in vars ? String(vars[name]) : match
@@ -179,12 +175,10 @@ export function t(key: TranslationKey, vars?: Vars): string {
  * Traduit une clé au pluriel, à partir des variantes `<clé>_one` et
  * `<clé>_other`. Le nombre est disponible dans le libellé sous `{count}`.
  *
- * Les deux langues ne coupent pas au même endroit : le français dit « 0 lieu »
- * et l'anglais « 0 places ». C'est la seule différence de règle, d'où ce test
- * plutôt qu'une dépendance de plus.
+ * L'espagnol et l'allemand coupent au même endroit : un seul est au singulier.
  */
 export function tp(key: PluralKey, count: number, vars?: Vars): string {
-  const one = state.lang === "fr" ? Math.abs(count) < 2 : Math.abs(count) === 1;
+  const one = Math.abs(count) === 1;
   return t(`${key}_${one ? "one" : "other"}` as TranslationKey, { count, ...vars });
 }
 
@@ -204,7 +198,7 @@ export interface I18n {
   tp: typeof tp;
   tParts: typeof tParts;
   lang: Lang;
-  /** Locale de formatage (`fr-FR`, `en-GB`), pour `toLocaleDateString` & co. */
+  /** Locale de formatage (`es-ES`, `de-DE`), pour `toLocaleDateString` & co. */
   locale: string;
 }
 

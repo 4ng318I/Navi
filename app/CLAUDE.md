@@ -177,9 +177,10 @@ anglais** (demande explicite) : le `README.md` racine — sa version française 
 notes de release. Les autres documents (`app/README.md`, `docs/`, `notes/`)
 restent en français.
 
-L'interface, elle, est **traduite** : le français reste la langue de référence
-(`src/i18n/fr.ts`), l'anglais en est la traduction (`src/i18n/en.ts`), et le
-choix se fait dans les paramètres. **Aucune phrase destinée à l'utilisateur ne
+L'interface, elle, est **traduite** : dans Navi, en espagnol (`src/i18n/es.ts`,
+servi par défaut) et en allemand (`src/i18n/de.ts`), rien d'autre. Le français
+(`src/i18n/fr.ts`) n'est que la référence des clés et n'entre pas dans
+l'application. Le choix se fait dans les paramètres. **Aucune phrase destinée à l'utilisateur ne
 s'écrit donc en dur dans un composant** — voir « Langue de l'interface » plus
 bas.
 
@@ -1063,9 +1064,8 @@ s'ouvre depuis le menu principal.
   s'affiche seule, sans flèche orpheline (`routeLabel`).
 - **La liste dit la date, l'heure du départ, la durée et la distance**
   (demande explicite), en blanc pour une marche et en orange pour une course.
-  La date est courte et suit la **langue**, pas la `locale` : `14/09/26` en
-  français, `09/14/26` en anglais (`tripListTitle`) — la locale anglaise est
-  `en-GB`, qui écrirait le jour d'abord. La destination n'est plus dans la
+  La date est courte : `14/09/26` en espagnol, `14.09.26` en allemand
+  (`tripListTitle`). La destination n'est plus dans la
   ligne : elle reste en tête du détail.
 - **Un trajet déplié est seul à l'écran** (demande explicite) : les autres
   lignes disparaissent, et deux flèches au bas du détail passent au trajet
@@ -1861,18 +1861,15 @@ tronçon.
 **une langue, puis ses voix** (alpha.94 : la liste à plat était trop longue).
 Le sélecteur ne propose que les langues **déjà téléchargées** ; en choisir une
 déplie ses voix, numérotées, chacune avec son bouton d'écoute — Android ne dit
-pas si une voix est masculine ou féminine. Les annonces ne sont écrites qu'en
-français et en anglais : une voix d'une autre langue les lit avec son accent,
-et un mot le dit. **La voix parle sa langue, pas celle de l'interface**
+pas si une voix est masculine ou féminine. **Navi ne propose que les voix
+espagnoles et allemandes**, les deux langues où ses annonces sont écrites
+(`strings.es.ts`, `strings.de.ts`). **La voix parle sa langue, pas celle de l'interface**
 (alpha.95, demande explicite : une voix française lisait de l'anglais,
 l'application étant en anglais). `spokenLanguage` tire la langue de la voix
 retenue ; tout ce qui se dit est composé sous `inSpokenLanguage`, qui fait
 suivre cette langue à `navText` le temps de la phrase (`inLanguage`,
-`strings.ts`). L'interface n'existe qu'en français et en anglais ; les phrases
-**prononcées** existent aussi en espagnol, italien, portugais et allemand
-(`voicePhrases.ts`). **Toute nouvelle annonce s'y ajoute**, et se compose sous
-`inSpokenLanguage`. Une langue sans phrases (le polonais) lit celles de
-l'interface, et les réglages le disent. Télécharger une
+`strings.ts`). **Toute nouvelle annonce** se compose sous `inSpokenLanguage`.
+Une voix d'une autre langue retenue autrefois est oubliée. Télécharger une
 voix est l'affaire du moteur : `installVoices` ouvre son écran
 (`ACTION_INSTALL_TTS_DATA`), la liste est relue au retour.
 
@@ -2560,7 +2557,9 @@ Relecture F-Droid du 24 décembre (!49227), et demande de ne plus ouvrir sur Par
   l'emporte toujours.
 - **Sous `SEARCH_WORLD_ZOOM` (3), pas de proximité**, ni dans la requête Photon ni
   dans `rankResults` : « London » rendait d'abord ceux du Cameroun.
-- **La recherche suit la langue de l'application** (Photon, Nominatim). Un lieu
+- **La recherche suit la langue de l'application** (Photon, Nominatim). Photon ne
+  connaît que `default`, `de`, `en`, `fr` et refuse `es` (400) : l'espagnol
+  demande `default`, les noms locaux. Un lieu
   sans ville affiche sa région et son pays, sinon huit « London » se confondent.
 - **Les heures de transports se lisent au fuseau de l'arrêt** (`tz` de MOTIS,
   `Europe/Paris` pour IDFM), **sans mention « Heure locale »** (retirée à la
@@ -3463,8 +3462,18 @@ villages et lieux-dits plus tard.
   lui arrive trop tard (« could not be loaded »). Une carte n'a qu'un résolveur.
   Hors de France, ces couleurs sont celles de la France : un choix assumé pour
   une application tournée vers la France.
-- Les noms de lieux restent ceux de Liberty, **anglais d'abord** (`name_en`,
-  puis `name`) : « Latin Quarter », « Paris – Le Bourget Airport ».
+- Les noms de lieux sont **ceux qu'on lit sur place** (`name`), comme les panneaux :
+  Liberty les veut en anglais d'abord (`name_en`), `styles/localNames.ts` le
+  corrige à la lecture des styles générés.
+
+### Tuiles qui manquent (0.2.0-alpha.6)
+
+**MapLibre ne redemande jamais une tuile en échec tant qu'elle reste à l'écran** :
+un hoquet du réseau laissait une zone noire. `components/map/missingTiles.ts`
+note les échecs et les redemande (`services/tileRetry.ts`, deux secondes puis
+jusqu'à trente, tout de suite au retour du réseau). Pour que cela marche,
+`nativeTiles.ts` **ne rend plus de tuile vide** hors ligne — MapLibre la gardait
+pour bonne — et coupe une connexion qui ne répond pas.
 
 ### Style sombre
 
@@ -3814,7 +3823,7 @@ route — tout est dans `localStorage` ou dans l'URL des services.
 
 ### Langue de l'interface (`src/i18n/`)
 
-Deux dictionnaires plats, `fr.ts` et `en.ts`, et un magasin minuscule lu par
+Deux dictionnaires plats, `es.ts` et `de.ts`, et un magasin minuscule lu par
 `useSyncExternalStore`. Ce n'est **pas** un hook persisté comme les autres, et
 c'est délibéré : la langue est lue par une quarantaine de composants, dont
 certains très loin d'`App`. La descendre en prop traverserait toute
@@ -3822,28 +3831,25 @@ l'application pour une valeur qui change une fois par an, et `App` n'a pas de
 contexte, par choix d'architecture. Le réglage lui-même suit en revanche le
 patron habituel : clé `osm-local:lang`, lecture tolérante aux pannes.
 
-**L'anglais est servi par défaut, y compris sur un téléphone en français**
-(demande explicite, 16 septembre 2026). L'application est publiée pour un
-public international — descriptions, captures et notes de version sont en
-anglais — et c'est dans cette langue qu'elle doit se présenter à qui l'installe
-sans rien savoir d'elle. Le francophone la repasse en français en deux touches.
-`systemLang()` retombe donc sur `en`, et non plus sur `fr`, pour toute langue
-qui n'est ni l'un ni l'autre.
+**L'espagnol est servi par défaut ; espagnol et allemand sont les seules langues**
+(demande explicite, 31 décembre 2026). `systemLang()` retombe sur `es` pour tout
+téléphone qui n'est pas en allemand, et un ancien choix (`fr`, `en`) aussi.
 
 **« Système » s'écrit désormais dans la clé (`"system"`), il ne se déduit plus
 d'une absence.** Tant que l'absence signifiait « suivre l'appareil », les deux
-se confondaient sans dommage ; depuis que l'absence signifie « anglais », les
+se confondaient sans dommage ; depuis que l'absence signifie « espagnol », les
 distinguer est vital. **Ne pas revenir à `removeItem`** pour ce choix : choisir
-« Système » puis rouvrir l'application rendrait l'anglais, et l'option ne
+« Système » puis rouvrir l'application rendrait l'espagnol, et l'option ne
 marcherait tout simplement pas. C'est la seule différence de patron avec le
 thème, dont « Automatique » efface bien sa clé.
 
 Points à connaître avant d'y toucher :
 
-- **`fr` est la référence.** Ses clés définissent le type `Dict` et `en` est
-  typé dessus : une traduction manquante ou en trop **casse le build** au lieu
-  d'afficher une clé nue. Ajouter une phrase, c'est ajouter la clé des deux
-  côtés.
+- **`fr` est la référence, et elle seulement** : ses clés définissent le type
+  `Dict`, `es` et `de` sont typés dessus, et le fichier n'est pas embarqué. Une
+  traduction manquante ou en trop **casse le build**. Ajouter une phrase, c'est
+  ajouter la clé aux trois. Après une fusion du projet d'origine, le build dit
+  donc ce qu'il reste à traduire.
 - **Un composant qui affiche du texte appelle `useI18n()`**, même s'il ne se
   sert que de `t` : c'est l'abonnement qui le redessine au changement de
   langue. Les services et utilitaires, eux, importent `t` directement — elle
@@ -3856,18 +3862,15 @@ Points à connaître avant d'y toucher :
 - **Une phrase qui entoure un élément JSX reste une seule clé** : `tParts()`
   la coupe sur sa propre variable (`{file}`, `{name}`). La découper en deux
   clés interdirait au traducteur de déplacer la variable dans sa phrase.
-- **Les pluriels ont deux clés** (`…_one`, `…_other`) choisies par `tp()` : le
-  français dit « 0 lieu » là où l'anglais dit « 0 places ». Le type `PluralKey`
+- **Les pluriels ont deux clés** (`…_one`, `…_other`) choisies par `tp()`. Le type `PluralKey`
   n'accepte que les clés qui ont bien la paire.
-- **Les dates et les nombres suivent `locale`** (`fr-FR`, `en-GB`), pas la
-  langue : `en-GB` pour garder les heures de 0 à 24, l'application décrivant un
-  territoire qui les compte ainsi.
+- **Les dates et les nombres suivent `locale`** (`es-ES`, `de-DE`).
 
 **Une exception, et une seule** : les phrases de la navigation guidée vivent
 dans `src/navigation/strings.ts` et non ici. C'est le prix de ce qui a été
 demandé pour ce module — pouvoir le retirer en supprimant un dossier — puisqu'une
-clé posée dans `fr.ts` doit l'être aussi dans `en.ts`. Le patron y est repris à
-l'identique (français de référence, anglais typé dessus, une traduction
+clé posée dans `fr.ts` doit l'être aussi dans `es.ts` et `de.ts`. Le patron y est repris à
+l'identique (français de référence, `strings.es.ts` et `strings.de.ts` typés dessus, une traduction
 manquante casse le build) et la langue en vigueur est lue **dans ce magasin-ci**,
 si bien que le guidage suit le réglage des paramètres comme le reste. Ne pas
 généraliser ce découpage : c'est une entorse justifiée par une contrainte

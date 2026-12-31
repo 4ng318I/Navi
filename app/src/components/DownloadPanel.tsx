@@ -1,4 +1,4 @@
-import { APPLE_LIGHT_STYLE } from "../styles/appleLight";
+import { MAP_LIGHT_STYLE } from "../styles/localNames";
 import { installRoadShields } from "./map/roadShields";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
@@ -177,8 +177,8 @@ function DownloadPanelContent({ center, onClose }: Props) {
     if (!mapNode.current || mapRef.current) return;
     const map = new maplibregl.Map({
       container: mapNode.current,
-      // Le même fond clair que la carte principale (`styles/appleLight.ts`).
-      style: APPLE_LIGHT_STYLE,
+      // Le même fond clair que la carte principale (`styles/localNames.ts`).
+      style: MAP_LIGHT_STYLE,
       center: [lon, lat],
       zoom: startZoom,
       attributionControl: false,

@@ -48,6 +48,7 @@ import { applyLive, pickLive, useBikesModeEnabled, useFuelLayerOn, useFuelModeEn
 import { STOP_COLOR, pinElement, waypointPinElement, streetViewElement, dotElement, choiceBubbleElement, incidentElement, navArrowElement } from "./map/markers";
 import { NAV_GLIDE_MIN_MS, NAV_GLIDE_MAX_MS, NAV_GLIDE_JUMP_METERS, NAV_TOUCH_HOLD_MS, NAV_FRAME_SLACK_MS, navTuning, subscribeNavTuning, NAV_CAMERA_EASE_MS, type NavCameraPose, type NavGlide, idleGlide, shortestTurn, lerp, easeInOut, samePose } from "./map/navGlide";
 import { setMapBearing } from "./map/bearing";
+import { retryMissingTiles } from "./map/missingTiles";
 import { distance } from "../navigation/geo";
 
 /** Pendant le glissement d'une navigation, les POI ne sont relus qu'à ce rythme. */
@@ -130,7 +131,7 @@ interface MapViewProps {
   savedPlaces: SavedPlace[];
   onSelectSaved: (place: SavedPlace) => void;
   /** Ce que MapLibre a refusé de faire : style manquant, WebGL indisponible… */
-  onMapError: (message: string) => void;
+  onMapError: (message: string | null) => void;
   /**
    * Les mentions d'attribution des sources réellement employées.
    *
@@ -670,20 +671,10 @@ export const MapView = memo(function MapView({
     // qui n'arrive pas, un contexte WebGL refusé ou une tuile rejetée laissent
     // une carte grise et muette — et la cause n'est lisible que dans une
     // console, qui n'existe pas sur un téléphone.
-    map.on("error", (event: { error?: { message?: string }; tile?: unknown }) => {
-      const message = event?.error?.message;
-      // L'échec d'**une** tuile n'est pas une panne de carte : MapLibre la
-      // redemande au déplacement suivant (événement porteur de `tile`, lu dans
-      // sa source, les 404 y étant déjà tus). Constaté le 30 septembre 2026 :
-      // un 400 passager de l'IGN sur une tuile d'orthophoto — la même URL
-      // répondait 200 l'instant d'après — posait un bandeau d'erreur sur toute
-      // la vue satellite. Il reste dans la console.
-      if (event?.tile) {
-        if (message) console.warn("[carte] tuile non chargée :", message);
-        return;
-      }
-      if (message) onMapErrorRef.current(message);
-    });
+    //
+    // Une tuile en échec est redemandée par nous : MapLibre la laisse vide
+    // tant qu'elle reste à l'écran (voir `services/tileRetry.ts`).
+    const stopRetrying = retryMissingTiles(map, onMapErrorRef);
 
     // Les sources vont et viennent avec les calques : on relit les crédits
     // quand l'une d'elles arrive, change ou part (`metadata`), et à chaque
@@ -870,6 +861,7 @@ export const MapView = memo(function MapView({
       if (gapsTimer.current !== null) window.clearTimeout(gapsTimer.current);
       gapsAbort.current?.abort();
       stopFollowingConnectivity?.();
+      stopRetrying();
       document.removeEventListener("visibilitychange", keepView);
       setSearchMap(null);
       map.remove();

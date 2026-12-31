@@ -15,6 +15,11 @@ export interface Place {
   lon: number;
   lat: number;
   address?: string;
+  /**
+   * Le numéro de rue demandé que ce résultat **n'a pas** : on irait à la rue,
+   * pas à la porte. Affiché avant de partir (`search/houseNumber.ts`).
+   */
+  missingNumber?: string;
   openingHours?: string; // valeur brute de la balise OSM opening_hours
   /**
    * Importance du lieu telle que la calcule OpenMapTiles (1 = le plus
