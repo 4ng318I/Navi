@@ -88,6 +88,8 @@ En GitHub, **Settings → Secrets and variables → Actions**, crear `NAVI_KEYST
 
 Con los secretos creados, cada versión nueva sale en **Releases**. El primer APK firmado exige desinstalar el de prueba.
 
+**Sigue pendiente.** En la 0.2.0-alpha.5 la ejecución de Actions terminó bien, pero los pasos «Clave de firma» y «Publicar la versión» se saltaron (`if: env.SIGNED == 'true'`) y **no se publicó ninguna Release**: los secretos todavía no existen. Mientras no se creen, el APK solo está en **Actions → Artifacts → Navi-APK**.
+
 ### 3. Obras y cortes de las autopistas alemanas
 Fuente: Autobahn GmbH, `https://verkehr.autobahn.de/o/autobahn`, gratis y sin clave (`roadworks`, `warning`, `closure`). Cubre solo autopistas.
 **Por comprobar:** formato actual, acceso desde la app (CORS) y condiciones de uso. Puntos de partida: `app/src/services/traffic.ts`, `useRouteEvents` y la lista de sitios permitidos en `app/src/security.ts`.
