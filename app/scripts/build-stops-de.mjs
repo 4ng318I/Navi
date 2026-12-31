@@ -8,7 +8,7 @@
 // dit rien des feux plutôt que d'annoncer zéro.
 //
 // Même façon de faire que `build-radars-de.mjs` : Overpass (private.coffee), un
-// carré de deux degrés à la fois, gardé dans le dossier de cache — relancer le
+// carré d'un degré à la fois (à deux, la Ruhr n'arrivait jamais), gardé dans le dossier de cache — relancer le
 // script reprend où il s'était arrêté. À refaire une fois l'an.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -36,7 +36,7 @@ const curl = (args) =>
  * Les feux de carrefour et ceux d'un passage piéton — ils arrêtent autant —,
  * puis les passages à niveau, séparés par un comptage (`out count`).
  */
-async function ask(box) {
+async function askPart(box) {
   const file = `${CACHE}/${box}.json`
   if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8')).elements
   if (CACHE_ONLY) return null
@@ -86,19 +86,28 @@ function pack(nodes) {
     .join(';')
 }
 
+/** Un carré de deux degrés, reçu en quatre ; `null` s'il en manque un. */
+async function ask(south, west) {
+  const parts = []
+  for (const y of [south, south + 1]) for (const x of [west, west + 1]) parts.push(await askPart(`${y},${x},${y + 1},${x + 1}`))
+  return parts.includes(null) ? null : parts
+}
+
 const signals = new Map()
 const crossings = new Map()
 const covered = {}
 for (const [row, columns] of Object.entries(SQUARES)) {
   const south = Number(row)
   for (const west of columns) {
-    const nodes = await ask(`${south},${west},${south + 2},${west + 2}`)
-    if (!nodes) continue
+    const parts = await ask(south, west)
+    if (!parts) continue
     ;(covered[south] ??= []).push(west)
-    let into = signals
-    for (const e of nodes) {
-      if (e.type === 'count') into = crossings
-      else into.set(e.id, e)
+    for (const nodes of parts) {
+      let into = signals
+      for (const e of nodes) {
+        if (e.type === 'count') into = crossings
+        else into.set(e.id, e)
+      }
     }
   }
 }
