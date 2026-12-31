@@ -415,6 +415,8 @@ const fr = {
   // Erreurs
   "car.errorNoRoute": "Aucun itinéraire routier entre ces points.",
   "car.errorService": "Service d'itinéraire indisponible ({status}).",
+  "car.errorKeyRejected": "TomTom ne reconnaît pas votre clé (401). Vérifiez-la dans Menu › API.",
+  "car.errorKeyForbidden": "TomTom refuse ce service à votre clé, ou son quota est épuisé (403). Vérifiez ses produits sur le site de TomTom.",
   "car.errorTimeout": "Le service d'itinéraire ne répond pas. Réessayez dans un instant.",
 
   "sim.startDrive": "Simuler la conduite",
@@ -778,6 +780,8 @@ const en: NavDict = {
 
   "car.errorNoRoute": "No road route between these points.",
   "car.errorService": "Routing service unavailable ({status}).",
+  "car.errorKeyRejected": "TomTom does not recognise your key (401). Check it in Menu › API.",
+  "car.errorKeyForbidden": "TomTom refuses this service to your key, or its quota is used up (403). Check its products on the TomTom site.",
   "car.errorTimeout": "The routing service is not answering. Try again in a moment.",
 
   "sim.startDrive": "Simulate driving",

@@ -381,6 +381,10 @@ async function fetchTomTom(points: LonLat[], options: CarRouteOptions): Promise<
   }
   const data: TomTomResponse = await res.json().catch(() => ({}) as TomTomResponse);
   if (!res.ok || !data.routes?.length) {
+    // 401 : clé inconnue ; 403 : clé connue, mais service refusé. Les deux se
+    // règlent dans Menu › API, pas en réessayant.
+    if (res.status === 401) throw new Error(navText("car.errorKeyRejected"));
+    if (res.status === 403) throw new Error(navText("car.errorKeyForbidden"));
     // Le message de l'API est en anglais et parle de paramètres : il n'a rien à
     // faire sous les yeux de l'utilisateur. Le code de statut, lui, distingue
     // une clé refusée d'un service en panne.

@@ -110,7 +110,8 @@ export function CarNavigationPanel({ session }: { session: CarNavSession }) {
           />
         ) : (
           <p className="nav-banner-waiting">
-            <LoaderCircle size={16} className="nav-spin" />
+            {/* Pas de roue sur une erreur : elle ferait croire à un nouvel essai. */}
+            {(status === "computing" || !session.error) && <LoaderCircle size={16} className="nav-spin" />}
             {status === "computing"
               ? nav("car.computing")
               : session.error
