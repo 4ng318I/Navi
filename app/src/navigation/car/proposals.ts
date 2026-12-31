@@ -1,6 +1,9 @@
 import type { LonLat } from "../../types";
+import { distance } from "../geo";
 import { cachedCarRoutes, ETA_ALTERNATIVES } from "./carEta";
 import { getCarRoutes, hasLiveEngine, type CarRoute } from "./carRoute";
+import { sharedShare } from "./keepRoute";
+import { countStops, type RouteStops } from "./stops";
 import { priceRoute, type TollCost } from "./tolls";
 
 // ---------------------------------------------------------------------------
@@ -27,26 +30,32 @@ import { priceRoute, type TollCost } from "./tolls";
 //   Paris → Bordeaux    2 choix   aucun tarif publié sur ce réseau
 //   Paris → La Défense  1 choix   pas un mètre de péage
 //
-// La dernière ligne est la règle générale : un trajet sans autoroute payante ne
-// donne qu'une proposition. Offrir « sans péage » et « le plus rapide » côte à
-// côte quand ce sont les mêmes kilomètres ferait un choix sans objet.
+// **Navi en ajoute d'autres** (demande de l'utilisateur, 31 décembre 2026) :
+// en Allemagne, sans péage, l'original ne montrait jamais qu'un chemin, et
+// jetait les rechanges que TomTom venait de rendre. Les places libres vont au
+// plus court, à celui qui a le moins de feux et de passages à niveau, puis à
+// une autre route (`alternates`).
 //
 // ## Ce que cela coûte
 //
-// Deux appels par calcul — un pour le meilleur et ses rechanges, un pour le
-// sans-péage — sur un palier de 20 000 par mois. Le guidage en demandera un
-// troisième, celui-là seul avec les manœuvres, les voies et les vitesses : les
-// réclamer pour quatre itinéraires dont trois seront écartés multiplierait le
-// poids de la réponse par cinq pour rien.
+// Deux appels par calcul — le plus rapide et ses rechanges, puis le plus court
+// si le trajet est régional —, et un troisième, sans péage, seulement quand le
+// plus rapide en croise un. Le guidage en demande un de plus, celui-là seul
+// avec les manœuvres, les voies et les vitesses.
 // ---------------------------------------------------------------------------
 
-export type ProposalId = "free" | "fast" | "cheap";
+export type ProposalId = "free" | "fast" | "cheap" | "short" | "calm" | "other";
 
 export interface CarProposal {
   id: ProposalId;
   route: CarRoute;
   toll: TollCost;
+  /** Feux et passages à niveau (`stops.ts`), `null` quand on ne sait pas. */
+  stops: RouteStops | null;
 }
+
+/** Au plus trois parcours : au-delà, on ne compare plus, on cherche. */
+const MAX_PROPOSALS = 3;
 
 /**
  * Nombre d'itinéraires de rechange demandés.
@@ -64,6 +73,12 @@ const ALTERNATIVES = ETA_ALTERNATIVES;
  */
 const WORTH_IT_CENTS = 150;
 
+/** Au-delà de cette distance à vol d'oiseau, le plus court n'est pas demandé (`CarRouteOptions.shortest`). */
+const SHORTEST_MAX_METERS = 100_000;
+
+/** Le plus court est un complément : passé ce délai, on compare sans lui. */
+const SHORTEST_WAIT_MS = 7000;
+
 export async function getCarProposals(
   points: LonLat[],
   signal?: AbortSignal
@@ -73,49 +88,125 @@ export async function getCarProposals(
   // trajet, on n'en propose qu'un — et l'écran de choix explique ce qui manque.
   if (!hasLiveEngine()) {
     const [route] = await getCarRoutes(points, { signal });
-    return [{ id: "fast", route, toll: { kind: "free" } }];
+    return [{ id: "fast", route, toll: { kind: "free" }, stops: null }];
   }
 
-  // Les deux appels partent ensemble : ils ne dépendent pas l'un de l'autre, et
-  // l'écran de choix n'a rien à montrer tant que les deux ne sont pas là.
-  const [tolled, untolled] = await Promise.all([
+  const [tolled, shortest] = await Promise.all([
     // **Le même appel que le panneau d'itinéraire vient de faire** : il est donc
     // le plus souvent déjà là, et le départ ne le repaie pas (`carEta.ts`).
     // Sans signal, à dessein — le travail est partagé entre les deux écrans.
     cachedCarRoutes(points, { alternatives: ALTERNATIVES }),
-    getCarRoutes(points, { avoidTolls: true, signal }).catch(() => {
-      // Il n'existe pas toujours de chemin sans péage — une vallée alpine, un
-      // tunnel obligatoire. C'est une proposition en moins, pas un échec.
-      return [] as CarRoute[];
-    }),
+    shortestRoute(points),
   ]);
 
   const fastest = tolled[0];
   const priced = await Promise.all(tolled.map((route) => priceRoute(route)));
+  const proposals: Omit<CarProposal, "stops">[] = [];
 
-  // Le trajet le plus rapide ne passe par aucun péage : il n'y a qu'un chemin à
-  // proposer, et l'appeler « sans péage » suffit.
   if (priced[0].kind === "free") {
-    return [{ id: "free", route: fastest, toll: priced[0] }];
+    // Le trajet le plus rapide ne passe par aucun péage : il est déjà « sans péage ».
+    proposals.push({ id: "free", route: fastest, toll: priced[0] });
+  } else {
+    // Il n'existe pas toujours de chemin sans péage — une vallée alpine, un
+    // tunnel obligatoire. C'est une proposition en moins, pas un échec.
+    const [free] = await cachedCarRoutes(points, { avoidTolls: true }).catch(() => [] as CarRoute[]);
+    if (free) {
+      const freeToll = await priceRoute(free);
+      // TomTom honore `avoid=tollRoads` — vérifié, la réponse ne porte plus
+      // aucune section à péage — mais on ne se contente pas de sa parole : si le
+      // trajet rendu en garde une, ce n'est pas un trajet sans péage.
+      if (freeToll.kind === "free") proposals.push({ id: "free", route: free, toll: freeToll });
+    }
+
+    proposals.push({ id: "fast", route: fastest, toll: priced[0] });
+
+    const cheaper = cheapest(tolled, priced);
+    if (cheaper) proposals.push(cheaper);
   }
 
-  const proposals: CarProposal[] = [];
+  const shown = await Promise.all(proposals.map(withStops));
+  if (shown.length >= MAX_PROPOSALS) return shown;
+  const rest = await Promise.all(
+    [...tolled.slice(1), ...shortest].map(async (route) => withStops({ route, toll: await priceRoute(route) }))
+  );
+  const reference = shown.find((p) => p.route === fastest) ?? shown[0];
+  return [...shown, ...alternates(reference, shown.map((p) => p.route), rest, MAX_PROPOSALS - shown.length)];
+}
 
-  const free = untolled[0];
-  if (free) {
-    const freeToll = await priceRoute(free);
-    // TomTom honore `avoid=tollRoads` — vérifié, la réponse ne porte plus
-    // aucune section à péage — mais on ne se contente pas de sa parole : si le
-    // trajet rendu en garde une, ce n'est pas un trajet sans péage.
-    if (freeToll.kind === "free") proposals.push({ id: "free", route: free, toll: freeToll });
+async function withStops<T extends { route: CarRoute }>(proposal: T): Promise<T & { stops: RouteStops | null }> {
+  return { ...proposal, stops: await countStops(proposal.route) };
+}
+
+/** Le plus court, en liste d'un ou de zéro : son absence ne retarde ni n'empêche le reste. */
+async function shortestRoute(points: LonLat[]): Promise<CarRoute[]> {
+  let meters = 0;
+  for (let i = 1; i < points.length; i++) meters += distance(points[i - 1], points[i]);
+  if (meters > SHORTEST_MAX_METERS) return [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<CarRoute[]>((resolve) => {
+    timer = setTimeout(() => resolve([]), SHORTEST_WAIT_MS);
+  });
+  const asked = cachedCarRoutes(points, { shortest: true })
+    .then((routes) => routes.slice(0, 1))
+    .catch(() => []);
+  return Promise.race([asked, late]).finally(() => clearTimeout(timer));
+}
+
+type Candidate = Omit<CarProposal, "id">;
+
+/** Un détour plus long que cela n'est plus une alternative : moitié plus de temps, et cinq minutes. */
+const slowest = (seconds: number) => seconds * 1.5 + 300;
+
+/** Gains en deçà desquels une étiquette serait vantarde. */
+const SHORTER_SHARE = 0.97;
+const FEWER_STOPS = 3;
+
+const stopCount = (stops: RouteStops) => stops.signals + stops.crossings;
+
+/**
+ * Les autres chemins, une fois le plus rapide et les péages placés : le plus
+ * court, le moins de feux et de passages à niveau, puis la rechange la plus
+ * rapide. Chaque étiquette n'est donnée que si elle est **vraie** face au plus
+ * rapide, et aucun parcours ne redit une route déjà montrée. Pure, testée.
+ */
+export function alternates(fastest: Candidate, taken: CarRoute[], candidates: Candidate[], room: number): CarProposal[] {
+  const found: CarProposal[] = [];
+  const left = () =>
+    candidates.filter(
+      ({ route }) =>
+        route.durationSeconds <= slowest(fastest.route.durationSeconds) &&
+        ![...taken, ...found.map((p) => p.route)].some((other) => sameRoad(route.points, other.points))
+    );
+  const least = (list: Candidate[], value: (c: Candidate) => number) =>
+    list.reduce<Candidate | null>((best, c) => (best === null || value(c) < value(best) ? c : best), null);
+  const add = (id: ProposalId, candidate: Candidate | null) => {
+    if (candidate && found.length < room) found.push({ ...candidate, id });
+  };
+
+  add(
+    "short",
+    least(
+      left().filter(({ route }) => route.distanceMeters < fastest.route.distanceMeters * SHORTER_SHARE),
+      ({ route }) => route.distanceMeters
+    )
+  );
+  const reference = fastest.stops;
+  if (reference) {
+    add(
+      "calm",
+      least(
+        left().filter(({ stops }) => stops !== null && stopCount(stops) <= stopCount(reference) - FEWER_STOPS),
+        ({ stops }) => (stops ? stopCount(stops) : Infinity)
+      )
+    );
   }
+  add("other", least(left(), ({ route }) => route.durationSeconds));
+  return found;
+}
 
-  proposals.push({ id: "fast", route: fastest, toll: priced[0] });
-
-  const cheaper = cheapest(tolled, priced);
-  if (cheaper) proposals.push(cheaper);
-
-  return proposals;
+/** Vrai si presque tout le parcours emprunte les rues de l'autre. */
+function sameRoad(points: LonLat[], other: LonLat[]): boolean {
+  return points.length < 2 || sharedShare(points, other) > 0.92;
 }
 
 /**
@@ -138,11 +229,11 @@ export async function getCarProposals(
  * (sans quoi c'est la proposition « sans péage », déjà faite) et coûter
  * sensiblement moins.
  */
-function cheapest(routes: CarRoute[], costs: TollCost[]): CarProposal | null {
+function cheapest(routes: CarRoute[], costs: TollCost[]): Omit<CarProposal, "stops"> | null {
   const reference = costs[0];
   if (reference.kind !== "priced") return null;
 
-  let best: CarProposal | null = null;
+  let best: Omit<CarProposal, "stops"> | null = null;
   let bestCents = reference.cents - WORTH_IT_CENTS;
 
   for (let i = 1; i < routes.length; i++) {

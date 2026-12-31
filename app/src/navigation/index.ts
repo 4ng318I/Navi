@@ -15,6 +15,8 @@ export { useCarNavigation } from "./car/useCarNavigation";
 // Le temps de trajet avec la circulation, pour le panneau d'itinéraire. Le
 // calcul n'est pas ajouté : il est avancé, et le départ le réutilise.
 export { useCarEta } from "./car/carEta";
+export { RouteOptions } from "./car/RouteOptions";
+export { useCarProposals } from "./car/useCarProposals";
 export { useRouteEvents } from "./car/useRouteEvents";
 export { useRouteRadars, type RouteRadarDe } from "./car/radarsDe";
 export { pathThrough } from "./car/incidents";

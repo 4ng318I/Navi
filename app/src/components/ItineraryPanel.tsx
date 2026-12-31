@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { WhenAt } from "./WhenAt";
 import { ArrowDown, ArrowUp, Bike, Briefcase, Camera, Car, ChevronDown, ChevronRight, Footprints, Home, LocateFixed, MousePointerClick, Plus, Search, TrainFront, TriangleAlert, X } from "lucide-react";
 import { CONFIG, maxWaypoints, type TravelMode } from "../config";
@@ -549,6 +549,8 @@ interface ItineraryPanelProps {
    * (`eventsOnRoute`). Dits sous la durée, avant de partir.
    */
   routeEvents?: { at: number; events: { event: TrafficEvent }[] };
+  /** Les parcours à comparer, en voiture (`navigation/car/RouteOptions.tsx`). */
+  routeOptions?: ReactNode;
   /** Les radars fixes sur le trajet en voiture, avant de partir (`navigation/car/radarsDe.ts`). */
   routeRadars?: { atMeters: number; light: boolean; kmh: number | null; road: string; place: string }[];
   /**
@@ -597,6 +599,7 @@ export function ItineraryPanel({
   noLiveTraffic,
   routeEvents,
   routeRadars,
+  routeOptions,
   when,
   onWhenChange,
   whenChoices,
@@ -851,6 +854,7 @@ export function ItineraryPanel({
               })}
             </p>
           )}
+          {mode === "driving" && routeOptions}
           {mode === "driving" && routeRadars && routeRadars.length > 0 && (
             <div className="itinerary-radars" role="status">
               <p>

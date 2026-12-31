@@ -38,8 +38,8 @@ import { getCarRoutes, hasLiveEngine, type CarRoute, type CarRouteOptions } from
  */
 const FRESH_MS = 120_000;
 
-/** Quelques parcours au plus : on compare deux ou trois destinations, pas trente. */
-const MAX_ENTRIES = 4;
+/** Quelques parcours au plus : deux ou trois destinations, à deux ou trois calculs chacune. */
+const MAX_ENTRIES = 8;
 
 /**
  * Nombre de rechanges demandées. **Le même que `proposals.ts`**, sans quoi les
@@ -58,7 +58,7 @@ const cache = new Map<string, Entry>();
 function keyOf(points: LonLat[], options: CarRouteOptions): string {
   const path = points.map((p) => `${p.lon.toFixed(5)},${p.lat.toFixed(5)}`).join(";");
   const when = options.when ? `${options.when.kind}@${Math.round(options.when.at / 60_000)}` : "maintenant";
-  return `${path}|${options.alternatives ?? 0}|${options.avoidTolls ? "sans-péage" : "péage"}|${when}`;
+  return `${path}|${options.alternatives ?? 0}${options.shortest ? "|court" : ""}|${options.avoidTolls ? "sans-péage" : "péage"}|${when}`;
 }
 
 /**

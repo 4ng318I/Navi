@@ -10,9 +10,9 @@ import { getCarRoutes, hasLiveEngine, type CarRoute } from "./carRoute";
 import { CAR_OFF_ROUTE_FIXES, WEAK_FIX_METERS, bearingAround, computeCarProgress, isDoubtfulFix, isOffRoute, type CarProgress } from "./carProgress";
 import { pointAtMeters } from "../geo";
 import { rerouteRetryDelayMs, targetsAhead, REROUTE_MIN_GAP_MS } from "../progress";
-import { bubbleAnchors, fastestProposal, getCarProposals, type CarProposal, type ProposalId } from "./proposals";
+import { fastestProposal, getCarProposals, type CarProposal, type ProposalId } from "./proposals";
 import { useSimulatedDriver } from "./carSimulate";
-import { INCIDENT_LABEL, keepJamStart, trafficOverlay, trafficSegments, trafficSpans, type CarTraffic, type TrafficIncident, type TrafficSpan } from "./carTraffic";
+import { INCIDENT_LABEL, keepJamStart, trafficOverlay, trafficSpans, type CarTraffic, type TrafficIncident, type TrafficSpan } from "./carTraffic";
 import { note } from "../journal";
 import { setDrivingBrightness } from "../../services/ambientLight";
 import { setNavRendering } from "../../components/map/navGlide";
@@ -25,7 +25,9 @@ import { NO_STREAK, nextCameraBearing, nextWrongWay, type CameraBearing } from "
 import { createRoutePreloader, type RoutePreloader } from "./routeTiles";
 import { playRadarChime, radarAhead, radarsAlong, releaseRadarSound, type RouteRadar } from "./radars";
 import { ARROW_BACKTRACK_METERS, CAMERA_DEAD_ZONE, NAV_PITCH, ZOOM_DEFAULT, drivingCenter, paddingTop, zoomFor } from "./carCamera";
-import { choiceDetail, durationLabel, withMargin } from "./carLabels";
+import { withMargin } from "./carLabels";
+import { gainToLeave, guidedRoute, type KeptRoute } from "./keepRoute";
+import { proposalChoices } from "./proposalChoices";
 import { etaDrift, trafficCheckDelay, trafficWarning, type TrafficWarning } from "./trafficHealth";
 import { HEADING_MAX_AGE_MS, HEADING_MIN_SPEED, useTravelHeading } from "./useTravelHeading";
 import { useGpsLost, useSpeedState, type SpeedState } from "./useSpeedState";
@@ -139,6 +141,8 @@ export interface CarNavSession {
    * que le bandeau l'annonce. `null` le reste du temps.
    */
   trafficGainSeconds: number | null;
+  /** Vrai un moment après le départ quand le parcours choisi n'a pas pu être suivi : on roule sur le plus rapide. */
+  choiceLost: boolean;
   /**
    * Le temps restant et l'heure d'arrivée, **corrigés du trafic constaté depuis
    * le calcul du trajet**.
@@ -163,8 +167,11 @@ export interface CarNavSession {
   destinationName: string | null;
   mapRoute: RouteResult | null;
   map: NavMapState | null;
-  /** Ouvre l'écran de choix et lance le calcul des propositions. */
-  choose: (points: LonLat[], names?: { to?: string | null }) => void;
+  /**
+   * Ouvre l'écran de choix et lance le calcul des propositions — ou part tout de
+   * suite sur `picked`, le parcours déjà choisi dans le panneau d'itinéraire.
+   */
+  choose: (points: LonLat[], names?: { to?: string | null }, picked?: { proposals: CarProposal[]; id: ProposalId }) => void;
   /** Retient une proposition et démarre le guidage. */
   start: (id: ProposalId) => void;
   /**
@@ -187,6 +194,8 @@ interface Request {
   points: LonLat[];
   avoidTolls: boolean;
   reroute: boolean;
+  /** Le parcours choisi, quand ce n'est pas le plus rapide (`keepRoute.ts`). */
+  kept: KeptRoute | null;
   /** Le sens où l'on roule, pour que le moteur parte de ce côté (`CarRouteOptions.heading`). */
   heading: number | null;
 }
@@ -278,6 +287,7 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
   const radars = route && radarsFor?.route === route ? radarsFor.radars : NO_RADARS;
   const [alert, setAlert] = useState<RadarAlert | null>(null);
   const [trafficGainSeconds, setTrafficGainSeconds] = useState<number | null>(null);
+  const [choiceLost, setChoiceLost] = useState(false);
   // De combien le trafic constaté allonge (ou raccourcit) le trajet par rapport
   // à ce qu'annonçait son calcul. Remis à zéro à chaque nouveau trajet.
   const [etaDriftSeconds, setEtaDriftSeconds] = useState(0);
@@ -323,6 +333,8 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
   const chooseAbortRef = useRef<AbortController | null>(null);
   // Le choix de péage, retenu pour tous les recalculs de la session.
   const avoidTollsRef = useRef(false);
+  // Le parcours choisi à garder lui aussi, ou `null` si c'est le plus rapide.
+  const keptRef = useRef<KeptRoute | null>(null);
   const indexRef = useRef(0);
   const offRouteRef = useRef(0);
   const reroutingRef = useLatest(rerouting);
@@ -392,10 +404,10 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
 
   // Le départ, relu par `choose` au moment où les propositions arrivent : il est
   // déclaré plus bas, et `choose` est mémorisé sans dépendance.
-  const beginRef = useRef<(proposal: CarProposal) => void>(() => {});
+  const beginRef = useRef<(proposal: CarProposal, among: CarProposal[]) => void>(() => {});
 
   /** Ouvre l'écran de choix : deux appels au moteur, rien n'est encore engagé. */
-  const choose = useCallback((points: LonLat[], names?: { to?: string | null }) => {
+  const choose = useCallback<CarNavSession["choose"]>((points, names, picked) => {
     if (points.length < 2) return;
     setActive(true);
     setStatus("choosing");
@@ -423,6 +435,12 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
     announcedRef.current = -1;
 
     chooseAbortRef.current?.abort();
+    const already = picked?.proposals.find((p) => p.id === picked.id);
+    if (picked && already) {
+      setProposals(picked.proposals);
+      beginRef.current(already, picked.proposals);
+      return;
+    }
     const controller = new AbortController();
     chooseAbortRef.current = controller;
     getCarProposals(points, controller.signal)
@@ -455,7 +473,7 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
         // écrit à cet instant.
         if (found.length === 1) {
           note("car.onlyRoute", { proposal: found[0].id });
-          beginRef.current(found[0]);
+          beginRef.current(found[0], found);
         }
       })
       .catch((e: unknown) => {
@@ -478,7 +496,7 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
    * React n'est pas encore écrit (voir `choose`).
    */
   const begin = useCallback(
-    (proposal: CarProposal) => {
+    (proposal: CarProposal, among: CarProposal[]) => {
       const id = proposal.id;
       setChosen(proposal);
       setStatus("computing");
@@ -489,6 +507,14 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
       // Qui part sans péage ne doit pas y être ramené par le premier recalcul :
       // le choix vaut pour toute la session, pas pour le premier tracé.
       avoidTollsRef.current = id === "free";
+      // Et qui a pris un autre chemin que le plus rapide doit y rester
+      // (`keepRoute.ts`). Le « sans péage » a déjà sa règle, juste au-dessus.
+      const fastest = fastestProposal(among);
+      keptRef.current =
+        id === "free" || id === "fast" || !fastest
+          ? null
+          : { path: proposal.route, extraSeconds: Math.max(0, proposal.route.durationSeconds - fastest.route.durationSeconds) };
+      setChoiceLost(false);
       // Depuis là où l'on est **au moment de partir**, pas depuis l'écran de
       // choix : on a pu avancer entre-temps. La proposition ne sert de départ
       // que si aucun relevé récent n'existe.
@@ -500,6 +526,7 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
         points: [fresh ? { lon: here.lon, lat: here.lat } : proposal.route.points[0], ...targetsRef.current],
         avoidTolls: avoidTollsRef.current,
         reroute: false,
+        kept: keptRef.current,
         heading,
       });
     },
@@ -516,7 +543,7 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
   const start = useCallback(
     (id: ProposalId) => {
       const proposal = proposals?.find((p) => p.id === id);
-      if (proposal) begin(proposal);
+      if (proposal && proposals) begin(proposal, proposals);
     },
     [proposals, begin]
   );
@@ -524,7 +551,7 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
   /** Le gros bouton du bas : partir par le plus rapide, sans viser de bulle. */
   const startFastest = useCallback(() => {
     const fastest = proposals ? fastestProposal(proposals) : null;
-    if (fastest) begin(fastest);
+    if (fastest && proposals) begin(fastest, proposals);
   }, [proposals, begin]);
 
   const stop = useCallback(() => {
@@ -555,14 +582,17 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
     if (!request.reroute) rerouteFailuresRef.current = rerouteRetryAtRef.current = 0;
     note(request.reroute ? "car.reroute.compute" : "car.route.compute", { heading: request.heading });
 
-    getCarRoutes(request.points, {
-      avoidTolls: request.avoidTolls,
-      guidance: true,
-      heading: request.heading,
-      signal: controller.signal,
-    })
-      .then(([next]) => {
-        if (cancelled || !next) return;
+    guidedRoute(
+      request.points,
+      { avoidTolls: request.avoidTolls, guidance: true, heading: request.heading, signal: controller.signal },
+      request.kept,
+      request.reroute,
+    )
+      .then((guided) => {
+        if (cancelled || !guided) return;
+        const next = guided.route;
+        keptRef.current = guided.kept;
+        setChoiceLost(guided.lost);
         if (request.reroute) targetsRef.current = request.points.slice(1);
         note("car.route", {
           reroute: request.reroute,
@@ -570,6 +600,8 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
           minutes: next.durationSeconds / 60,
           live: next.live,
           traffic: next.traffic.length,
+          kept: guided.kept !== null,
+          lost: guided.lost,
         });
         setRoute(next);
         setProgress(null);
@@ -734,6 +766,7 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
         points: [{ lon: fix.lon, lat: fix.lat }, ...targetsAhead(route, next, targetsRef.current)],
         avoidTolls: avoidTollsRef.current,
         reroute: true,
+        kept: keptRef.current,
         // Le sens où l'on roule : sans lui, le moteur repart volontiers par un
         // demi-tour vers l'endroit qu'on vient de manquer.
         heading: travelHeading(),
@@ -980,13 +1013,15 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
           if (controller.signal.aborted || !pinned || !candidate || routeRef.current !== current) return;
 
           const gain = pinned.durationSeconds - candidate.durationSeconds;
-          note("car.reevaluate", { gain, adopted: gain >= TRAFFIC_GAIN_SECONDS, traffic: pinned.traffic.length });
+          const needed = gainToLeave(TRAFFIC_GAIN_SECONDS, keptRef.current, where.remainingMeters / current.distanceMeters);
+          note("car.reevaluate", { gain, needed, adopted: gain >= needed, traffic: pinned.traffic.length });
           // Le trafic vient d'être relu : c'est **ici** et au calcul d'un
           // parcours, et nulle part ailleurs, que l'horodatage se met à jour.
           // Un échec passe par le `.catch` et ne touche à rien — c'est ce qui
           // fait que l'avertissement finit par apparaître.
           setLastTrafficAt(Date.now());
-          if (gain >= TRAFFIC_GAIN_SECONDS) {
+          if (gain >= needed) {
+            keptRef.current = null;
             targetsRef.current = targets;
             setRoute(candidate);
             setProgress(null);
@@ -1071,6 +1106,11 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
     const timer = window.setTimeout(() => setTrafficGainSeconds(null), 20_000);
     return () => window.clearTimeout(timer);
   }, [trafficGainSeconds]);
+  useEffect(() => {
+    if (!choiceLost) return;
+    const timer = window.setTimeout(() => setChoiceLost(false), 20_000);
+    return () => window.clearTimeout(timer);
+  }, [choiceLost]);
 
   // L'erreur de position est lue telle que le suivi la rend (voir le retour) ;
   // ici, on ne fait que la noter au journal.
@@ -1097,31 +1137,17 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
    * Les propositions telles que la carte les dessine : un tracé chacune, et une
    * bulle posée là où ce parcours s'écarte le plus des autres.
    *
-   * La bulle porte **la durée puis le péage**, et rien de plus. Pas de libellé
-   * « sans péage » au-dessus d'un « aucun péage » — dire deux fois la même
-   * chose dans une bulle de deux lignes, c'est n'en dire qu'une et gâcher
-   * l'autre. Le parcours gratuit se reconnaît à ce qu'il annonce, et les deux
-   * payants se départagent d'eux-mêmes : leurs chiffres sont côte à côte.
+   * Ce que dit la bulle : `proposalChoices.ts`.
    */
   const choices: NavChoice[] | null = useMemo(() => {
     if (!proposals?.length || status !== "choosing") return null;
-    const anchors = bubbleAnchors(proposals.map((p) => p.route.points));
     const front = highlighted ?? proposals[0].id;
-    return proposals.map((proposal, index) => ({
-      id: proposal.id,
-      geometry: proposal.route.result.segments[0].geometry,
-      traffic: trafficSegments(proposal.route),
-      at: anchors[index],
-      title: durationLabel(withMargin(proposal.route.durationSeconds)),
-      detail: choiceDetail(proposal.toll, proposal.route.trafficDelaySeconds),
-      active: proposal.id === front,
-      // Le premier contact met la proposition en avant, le second la retient :
-      // au doigt, il n'y a pas de survol, et partir sur un itinéraire qu'on
-      // voulait seulement regarder serait le plus désagréable des raccourcis.
-      onPick: () => {
-        if (proposal.id === front) start(proposal.id);
-        else setHighlighted(proposal.id);
-      },
+    // Le premier contact met la proposition en avant, le second la retient :
+    // au doigt, il n'y a pas de survol, et partir sur un itinéraire qu'on
+    // voulait seulement regarder serait le plus désagréable des raccourcis.
+    return proposalChoices(proposals, front).map((choice) => ({
+      ...choice,
+      onPick: () => (choice.id === front ? start(choice.id) : setHighlighted(choice.id)),
     }));
   }, [proposals, status, highlighted, start]);
 
@@ -1306,6 +1332,7 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
     error: error ?? (!simulating ? live.error : null),
     rerouting,
     trafficGainSeconds,
+    choiceLost,
     eta,
     follow,
     trafficSpans: liveSpans,

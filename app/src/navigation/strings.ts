@@ -341,6 +341,23 @@ const fr = {
   // d'OSRM, qui ignore le trafic.
   "car.trafficDelay": "+{minutes} min de trafic",
 
+  // Les parcours proposés (`proposalChoices.ts`) : leur nom, puis ce qui les distingue
+  "car.route.free": "Sans péage",
+  "car.route.fast": "Le plus rapide",
+  "car.route.cheap": "Moins cher",
+  "car.route.short": "Le plus court",
+  "car.route.calm": "Moins de feux",
+  "car.route.other": "Autre route",
+  "car.route.jam": "+{minutes} min de bouchon",
+  "car.route.noJam": "sans bouchon",
+  "car.route.signal": "~1 feu",
+  "car.route.signals": "~{count} feux",
+  "car.route.crossing": "1 passage à niveau",
+  "car.route.crossings": "{count} passages à niveau",
+  "car.route.choose": "Choisir l'itinéraire",
+  "car.route.only": "TomTom ne trouve pas d'autre route raisonnable",
+  "car.route.lost": "L'itinéraire choisi n'est pas possible : le plus rapide est suivi",
+
   // Bandeau de manœuvre
   //
   // Les deux avertissements sur le trafic restent affichés tout le trajet
