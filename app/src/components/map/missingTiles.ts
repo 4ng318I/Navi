@@ -1,6 +1,7 @@
 import type * as maplibregl from "maplibre-gl";
 import { createTileRetry, retryDelay } from "../../services/tileRetry";
 import { watchConnection } from "../../services/offline/network";
+import { TRAFFIC_FLOW_SOURCE_ID } from "./layers";
 import { t } from "../../i18n";
 
 // ---------------------------------------------------------------------------
@@ -21,7 +22,7 @@ import { t } from "../../i18n";
 // ---------------------------------------------------------------------------
 
 type TileLike = { state?: string; tileID?: { canonical?: { x: number; y: number; z: number } } };
-type MapError = { error?: { message?: string }; tile?: TileLike; sourceId?: string };
+type MapError = { error?: { message?: string; status?: number }; tile?: TileLike; sourceId?: string };
 type SourceData = { sourceId?: string; sourceDataType?: string; tile?: TileLike };
 
 /** Redemande ce que la carte n'a pas pu charger. Rend la fonction qui arrête tout. */
@@ -44,12 +45,22 @@ export function retryMissingTiles(map: maplibregl.Map, onMapError: { current: (m
     undescribed.set(id, { attempts, timer: setTimeout(() => describe(id), retryDelay(attempts)) });
   };
 
+  let trafficRefused = false;
   map.on("error", (raw) => {
     const event = raw as MapError;
     const message = event.error?.message;
     if (event.tile) {
       const tile = event.tile.tileID?.canonical;
-      if (event.sourceId && tile) retry.failed(event.sourceId, tile);
+      const status = event.error?.status ?? 0;
+      // Un refus (clé, quota, tuile qui n'existe pas) ne change pas en insistant.
+      const refused = status >= 400 && status < 500 && status !== 408 && status !== 429;
+      if (event.sourceId && tile && !refused) retry.failed(event.sourceId, tile);
+      // Le trafic refusé se dit, une fois : sans cela, la carte reste sans
+      // couleurs et rien n'explique pourquoi.
+      if (event.sourceId === TRAFFIC_FLOW_SOURCE_ID && (status === 401 || status === 403) && !trafficRefused) {
+        trafficRefused = true;
+        onMapError.current(t("traffic.flowRefused", { status }));
+      }
       if (message) console.warn("[carte] tuile non chargée :", message);
       return;
     }

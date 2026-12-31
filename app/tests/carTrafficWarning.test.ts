@@ -208,7 +208,7 @@ describe("le panneau de guidage affiche l'avertissement", () => {
   it("« sans trafic en direct » est écrit dans le bandeau", () => {
     const html = render({ trafficWarning: { kind: "noLive" } });
     expect(html).toContain("is-no-traffic");
-    expect(html).toContain("Sin tráfico en directo");
+    expect(html).toContain("Kein Live-Verkehr");
     // **Sous la manœuvre, pas dessus** : la note est une enfant du bandeau,
     // placée après lui, et rien ne recouvre l'instruction.
     expect(html.indexOf("nav-banner")).toBeLessThan(html.indexOf("is-no-traffic"));

@@ -51,7 +51,7 @@ import { useIncomingLinks } from "./hooks/useIncomingLinks";
 import { useLatest } from "./hooks/useLatest";
 import { useWideLayout, WIDE_COLUMN_PX } from "./hooks/useWideLayout";
 import { openWebSearch } from "./services/webSearch";
-import { groupFromTags } from "./filters";
+import { groupFromTags, type FilterGroupId } from "./filters";
 import { OSM_CATEGORIES } from "./services/osmEdit";
 import { joinTracks, parseGeoFile, thinTrack, type GeoFile, type GeoFilePoint } from "./services/geoFile";
 import type { NavMode } from "./navigation/route";
@@ -73,6 +73,11 @@ const OsmContribDialog = lazy(() => import("./components/OsmContribDialog").then
 
 /** Ce que la carte reçoit à la place des calques pendant la navigation voiture. */
 const NOTHING_ON_MAP: never[] = [];
+/** Au volant, les seuls lieux montrés : les stations-service (rangées dans les commerces). */
+const DRIVING_GROUPS: FilterGroupId[] = ["shop"];
+const DRIVING_TYPES: readonly string[] = ["fuel"];
+/** Et elles ne s'ouvrent pas : une fiche recouvrirait la navigation. */
+const ignoreTap = () => {};
 
 export default function App() {
   const geolocation = useGeolocation();
@@ -1090,14 +1095,16 @@ export default function App() {
         guiding && !choosingRoute ? "is-navigating" : ""
       } ${(sheetPlace || liveItem) && !photoExpanded && !searching ? "has-sheet" : ""} ${searching ? "is-searching" : ""} ${run.active ? "is-running" : ""} ${cramped ? `is-cramped-${cramped}` : ""}`}
     >
-      {/* **Pendant la navigation voiture, aucun calque** (demande explicite) :
-          ni POI (commerces, parkings, transports…), ni signets, ni relief,
-          Mapillary, trafic du calque ou ligne surlignée. Restent le fond de
-          carte, l'itinéraire, son trafic et ses incidents. Les réglages ne
-          changent pas : tout revient à l'arrêt, et l'écran de choix garde les
-          calques — on y regarde la carte. */}
+      {/* **Pendant la navigation voiture, ce qui sert à conduire** : le fond
+          choisi (imagerie comprise), l'itinéraire, le trafic, les
+          stations-service — et leurs prix si le mode est allumé. Ni les autres
+          commerces, ni signets, ni relief, Mapillary ou ligne surlignée. Le
+          projet d'origine éteignait tout et imposait le plan (demande du
+          31 décembre 2026 : « je ne vois ni stations ni trafic »). Les réglages
+          ne changent pas : tout revient à l'arrêt. */}
       <MapView
-        groups={carGuiding ? NOTHING_ON_MAP : filters.selected}
+        groups={carGuiding ? DRIVING_GROUPS : filters.selected}
+        onlyTypes={carGuiding ? DRIVING_TYPES : null}
         focusedLine={carGuiding ? null : focusedLine}
         brandPlaces={carGuiding ? null : brandPlaces}
         onBrandStale={handleBrandStale}
@@ -1134,20 +1141,19 @@ export default function App() {
         }
         navigation={navigation.map ?? carNav.map ?? transitNav.map ?? run.map}
         onNavigationPan={carNav.active ? carNav.notifyPan : run.active ? run.notifyPan : navigation.notifyPan}
-        live={!carGuiding}
-        onLivePick={handleLivePick}
+        live
+        onLivePick={carGuiding ? ignoreTap : handleLivePick}
         theme={theme}
-        // En voiture, le plan : l'imagerie noie le tracé. Le choix revient à l'arrêt.
-        basemap={carGuiding ? "standard" : basemap}
+        basemap={basemap}
         is3D={is3D}
         relief={relief && !carGuiding}
         mapillary={mapillary && !carGuiding}
-        traffic={traffic && !carGuiding}
+        traffic={traffic}
         streetPosition={carGuiding ? null : streetPosition}
         onSelectStreetPhoto={setStreetPhoto}
         flyTo={flyTarget}
         northRequest={northRequest}
-        onSelectPlace={handleMapSelectPlace}
+        onSelectPlace={carGuiding ? ignoreTap : handleMapSelectPlace}
         onPoiStatusChange={setPoiStatus}
         onMapError={setMapError}
         onAttributionChange={setCredits}

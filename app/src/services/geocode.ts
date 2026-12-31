@@ -312,10 +312,10 @@ export interface SearchBias {
 
 /**
  * La langue demandée à Photon. **Il ne connaît que `default`, `de`, `en` et
- * `fr`** : pour toute autre — `es` — il refuse la requête (400), et plus aucune
- * recherche n'aboutirait. `default` rend les noms locaux.
+ * `fr`** : pour toute autre — l'espagnol — il refuse la requête (400), et plus
+ * aucune recherche n'aboutirait.
  */
-const PHOTON_LANG: Record<Lang, string> = { es: "default", de: "de" };
+const PHOTON_LANG: Record<Lang, string> = { de: "de" };
 
 /**
  * L'adresse de la recherche Photon (pure, testée dans `tests/searchBias.test.ts`).

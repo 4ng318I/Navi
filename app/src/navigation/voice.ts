@@ -112,15 +112,15 @@ export function useVoiceAvailable(): boolean {
 }
 
 
-const LOCALES = { es: "es-ES", de: "de-DE" } as const;
+const LOCALES = { de: "de-DE" } as const;
 
 // --- Le choix de la voix (Paramètres › Navigation) ---------------------------
 //
 // Demande du 13 octobre 2026 : on choisit une **langue parmi celles déjà
 // téléchargées**, puis une de ses voix. Android ne dit pas si une voix est
 // masculine ou féminine — elle n'a qu'un nom de code : on les numérote, et
-// l'on donne à entendre. Les annonces, elles, ne sont écrites qu'en espagnol
-// et en allemand : seules ces voix-là sont proposées. **La voix choisie décide de la langue des annonces**
+// l'on donne à entendre. Les annonces, elles, ne sont écrites qu'en allemand :
+// seules ces voix-là sont proposées. **La voix choisie décide de la langue des annonces**
 // (`spokenLanguage`), quelle que soit celle de l'interface. Télécharger
 // une voix est l'affaire du moteur ; on ne peut qu'ouvrir son écran
 // (`openVoiceDownloads`).
@@ -145,7 +145,7 @@ interface ChosenVoice {
 function readChosen(): ChosenVoice | null {
   try {
     const parsed = JSON.parse(localStorage.getItem(VOICE_KEY) ?? "null") as Partial<ChosenVoice> | null;
-    // Une voix retenue avant (française, anglaise) ne sait dire aucune des deux langues.
+    // Une voix retenue avant (espagnole, française) ne sait pas dire l'allemand.
     return parsed && typeof parsed.name === "string" && typeof parsed.locale === "string" && spokenLanguageOf(parsed.locale)
       ? { name: parsed.name, locale: parsed.locale }
       : null;
@@ -185,9 +185,7 @@ export function spokenLanguageOf(locale: string): string | null {
 
 /**
  * **La voix parle sa langue**, pas celle de l'interface (demande explicite,
- * 13 octobre 2026) : une voix allemande dit « links abbiegen » même si
- * l'application est en espagnol. Sans voix choisie, c'est la langue de
- * l'interface.
+ * 13 octobre 2026) : de fait, l'allemand, seule langue de Navi.
  */
 export function spokenLanguage(): string {
   return (chosen && spokenLanguageOf(chosen.locale)) ?? currentLang();
@@ -199,7 +197,7 @@ export function inSpokenLanguage<T>(compose: () => T): T {
 }
 
 /**
- * Les voix espagnoles et allemandes **déjà sur l'appareil**, celles qui
+ * Les voix allemandes **déjà sur l'appareil**, celles qui
  * marchent sans réseau. Fonction pure sur la liste brute : testée.
  */
 export function installedVoices(all: { name: string; locale: string; network?: boolean; installed?: boolean }[]): DeviceVoice[] {

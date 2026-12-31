@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="get_off_channel">Ausstiegsalarm</string>
-    <string name="get_off_watch_channel">Überwachung des Ausstiegsalarms</string>
-    <string name="get_off_watch_title">Ausstiegsalarm aktiv: Ihr Zug wird verfolgt</string>
-</resources>

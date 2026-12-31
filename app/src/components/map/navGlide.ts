@@ -67,17 +67,14 @@ export const navTuning = { frameMs: NAV_FRAME_MS, pixelShare: NAV_PIXEL_RATIO_SH
  * **Le rendu de la carte en voiture** (choisi le 13 octobre 2026, mesures à
  * l'appui — voir « Performances » dans `app/CLAUDE.md`) :
  *
- * - **50 % de la définition, toujours**, dès qu'on est en navigation voiture
- *   (demande explicite, « au pire on rechangera ») : sur un Pixel 8 la carte
- *   est dessinée à 1,3 point par pixel, quatre fois moins de pixels qu'à
- *   pleine définition. Cela ne soulage presque pas le processeur ; cela
- *   soulage le processeur graphique, qui chauffe tout autant et qu'on ne sait
- *   pas mesurer par le câble. À remonter si la carte paraît floue ;
+ * - **75 % de la définition** en navigation voiture. Le projet d'origine était
+ *   descendu à 50 %, « à remonter si la carte paraît floue » : elle l'était
+ *   (Navi, 31 décembre 2026). Le processeur graphique travaille plus ;
  * - **30 images par seconde** au lieu de 60. Mesuré en voiture simulée :
  *   1,49 cœur au lieu de 1,94. Ce fut un réglage, le temps d'une version ;
  *   l'utilisateur l'a fait retirer (13 octobre 2026) : pas de choix à faire.
  */
-export const CAR_PIXEL_SHARE = 0.5;
+export const CAR_PIXEL_SHARE = 0.75;
 export const ECONOMY_FRAME_MS = 1000 / 30;
 
 const tuningListeners = new Set<() => void>();

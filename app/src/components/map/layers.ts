@@ -5,7 +5,7 @@
 import * as maplibregl from "maplibre-gl";
 import type { Map as MLMap, StyleSpecification, FilterSpecification } from "maplibre-gl";
 import { CONFIG } from "../../config";
-import { MAP_DARK_STYLE, MAP_LIGHT_STYLE } from "../../styles/localNames";
+import { HYBRID_GROUND, HYBRID_LAYERS, MAP_DARK_STYLE, MAP_LIGHT_STYLE } from "../../styles/localNames";
 import { poiAllowOverlap, poiIconsOpacity, poiSortKey } from "./poiPick";
 import type { Basemap } from "../../hooks/useBasemap";
 import type { Theme } from "../../hooks/useTheme";
@@ -156,9 +156,11 @@ export const SATELLITE_STYLE: StyleSpecification = {
     },
   },
   layers: [
+    HYBRID_GROUND,
     { id: "satellite-imagery", type: "raster", source: "satellite-imagery" },
     ...IGN_LAYERS,
     { id: "satellite-labels", type: "raster", source: "satellite-labels" },
+    ...HYBRID_LAYERS,
     // Couche invisible mais bien présente : MapLibre ne télécharge les tuiles
     // que d'une source qu'au moins une couche utilise. Sans elle, la vue
     // satellite n'aurait aucun commerce à lire.

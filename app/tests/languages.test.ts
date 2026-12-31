@@ -1,38 +1,29 @@
 import { describe, expect, it } from "vitest";
 import { de } from "../src/i18n/de";
-import { es } from "../src/i18n/es";
 import { fr } from "../src/i18n/fr";
-import { currentLang, currentLocale, setLang, t } from "../src/i18n";
+import { currentLang, currentLocale, isLang, t } from "../src/i18n";
 import { de as navDe } from "../src/navigation/strings.de";
-import { es as navEs } from "../src/navigation/strings.es";
 import { MAP_DARK_STYLE, MAP_LIGHT_STYLE } from "../src/styles/localNames";
 
-// Espagnol et allemand seulement (demande explicite, 31 décembre 2026). Une clé
-// oubliée casse déjà la compilation ; ici, une phrase vide, une variable perdue
-// ou un reste de français.
+// L'allemand seulement (demande explicite, 31 décembre 2026). Une clé oubliée
+// casse déjà la compilation ; ici, une phrase vide, une variable perdue ou un
+// reste d'une autre langue.
 
 const vars = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 describe("traductions", () => {
-  it.each([["es", es], ["de", de]] as const)("%s : complète, avec les mêmes variables", (_, dict) => {
+  it("complète, avec les mêmes variables", () => {
     for (const [key, text] of Object.entries(fr)) {
-      const translated = dict[key as keyof typeof fr];
+      const translated = de[key as keyof typeof fr];
       expect(translated.trim(), key).not.toBe("");
       expect(vars(translated), key).toEqual(vars(text));
     }
+    for (const [key, text] of Object.entries(navDe)) expect(text.trim(), key).not.toBe("");
   });
 
-  it("guidage : mêmes clés et mêmes variables dans les deux langues", () => {
-    expect(Object.keys(navDe).sort()).toEqual(Object.keys(navEs).sort());
-    for (const [key, text] of Object.entries(navEs)) {
-      expect(text.trim(), key).not.toBe("");
-      expect(vars(navDe[key as keyof typeof navEs]), key).toEqual(vars(text));
-    }
-  });
-
-  it("aucun mot français courant n'est resté", () => {
-    const leftovers = /\b(vous|votre|avec|depuis|aucune?|itinéraire|téléphone|carte hors|the|your|with|from)\b/i;
-    for (const dict of [es, de, navEs, navDe]) {
+  it("aucun mot espagnol, français ou anglais courant n'est resté", () => {
+    const leftovers = /[ñ¿¡]|\b(el|para|con|una|ruta|vous|votre|avec|depuis|aucune?|itinéraire|téléphone|the|your|with|from)\b/i;
+    for (const dict of [de, navDe]) {
       for (const [key, text] of Object.entries(dict)) {
         // Les cases à cocher d'OpenStreetMap, citées telles que son site les écrit.
         if (key.startsWith("osm.api.")) continue;
@@ -41,11 +32,9 @@ describe("traductions", () => {
     }
   });
 
-  it("change la langue et les nombres avec elle", () => {
-    setLang("de");
+  it("sert l'allemand quoi que le téléphone demande", () => {
     expect([currentLang(), currentLocale(), t("search.clear")]).toEqual(["de", "de-DE", de["search.clear"]]);
-    setLang("es");
-    expect([currentLang(), currentLocale(), t("search.clear")]).toEqual(["es", "es-ES", es["search.clear"]]);
+    expect([isLang("es"), isLang("system"), isLang("de")]).toEqual([false, false, true]);
   });
 
   it("la carte écrit les noms comme sur place, pas en anglais", () => {

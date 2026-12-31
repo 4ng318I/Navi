@@ -1,8 +1,7 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { photonSearchUrl } from "../src/services/geocode";
 import { readLastView, saveLastView } from "../src/services/lastView";
 import { journeysFromNavitia, type NavitiaJourney } from "../src/services/transit";
-import { setLang } from "../src/i18n";
 import { formatClock, fromWallClock, isOtherClock, wallClock } from "../src/utils/clock";
 import fixture from "./fixtures/navitia-chatelet-chatou.json";
 
@@ -34,13 +33,8 @@ describe("heure d'un lieu", () => {
 });
 
 describe("langue de la recherche", () => {
-  afterEach(() => setLang("es"));
-  it("allemand tel quel ; espagnol inconnu de Photon, donc `default` (il refuse `es` par un 400)", () => {
-    const lang = () => new URL(photonSearchUrl("London", { lon: 10, lat: 30 })).searchParams.get("lang");
-    setLang("de");
-    expect(lang()).toBe("de");
-    setLang("es");
-    expect(lang()).toBe("default");
+  it("demande l'allemand : Photon refuse par un 400 une langue qu'il ne connaît pas", () => {
+    expect(new URL(photonSearchUrl("London", { lon: 10, lat: 30 })).searchParams.get("lang")).toBe("de");
   });
 });
 

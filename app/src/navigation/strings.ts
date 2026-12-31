@@ -1,6 +1,5 @@
 import { currentLang, currentLocale, isLang, useI18n, type Lang } from "../i18n";
 import { de } from "./strings.de";
-import { es } from "./strings.es";
 
 // ---------------------------------------------------------------------------
 // Les phrases du guidage.
@@ -15,8 +14,8 @@ import { es } from "./strings.es";
 // Le patron du projet est respecté par ailleurs :
 //
 // - **le français ci-dessous n'est que la référence** : ses clés définissent le
-//   type, il n'entre pas dans l'application. Navi parle espagnol
-//   (`strings.es.ts`) et allemand (`strings.de.ts`), typés dessus : une
+//   type, il n'entre pas dans l'application. Navi parle allemand
+//   (`strings.de.ts`), typé dessus : une
 //   traduction manquante ou en trop casse le build ;
 // - **la langue en vigueur est celle du magasin de `src/i18n`** : le guidage
 //   suit donc le réglage des paramètres, sans en tenir un second ;
@@ -441,7 +440,7 @@ const fr = {
 export type NavDict = Record<keyof typeof fr, string>;
 export type NavKey = keyof typeof fr;
 
-const DICTS: Record<Lang, NavDict> = { es, de };
+const DICTS: Record<Lang, NavDict> = { de };
 
 /**
  * Traduit une clé du guidage. Utilisable partout, y compris hors de React :
@@ -452,7 +451,7 @@ let spoken: string | null = null;
 
 /**
  * Compose dans une autre langue que celle de l'interface : **la voix parle sa
- * langue**, espagnole ou allemande. `navText` et tout ce qui l'appelle — les
+ * langue**, et Navi ne parle plus qu'allemand. `navText` et tout ce qui l'appelle — les
  * libellés de manœuvre, de radar — suivent `lang` le temps de `compose`.
  * Synchrone, donc sans fuite : la langue est rendue avant de sortir.
  */
