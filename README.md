@@ -40,7 +40,7 @@ npm --prefix app run dev     # http://localhost:5173
 npm --prefix app test
 ```
 
-Hace falta Node.js 22. Las reglas de trabajo están en [CLAUDE.md](CLAUDE.md) y el estado en [docs/ESTADO.md](docs/ESTADO.md).
+Hace falta Node.js 22 o posterior. Las reglas de trabajo están en [CLAUDE.md](CLAUDE.md) y el estado en [docs/ESTADO.md](docs/ESTADO.md).
 
 ---
 

@@ -1,4 +1,14 @@
-# Security Policy
+# Seguridad en Navi
+
+Navi es una versión modificada de MY OSM y está en fase alfa: solo se corrige la última versión `0.2.0-alpha.N`.
+
+Para avisar de un problema de seguridad **de Navi**, abre un aviso en [Issues](https://github.com/4ng318I/Navi/issues) diciendo solo que has encontrado uno, **sin detalles**, y te indicaremos cómo enviarlos en privado. No lo envíes al proyecto original, salvo que hayas comprobado que también ocurre en MY OSM.
+
+La política del proyecto original sigue debajo, como referencia.
+
+---
+
+# Security Policy (MY OSM, original)
 
 ## Supported versions
 

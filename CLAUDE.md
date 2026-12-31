@@ -3,7 +3,7 @@
 Navi es un navegador para el coche en Android, sin Google, con tráfico en vivo de TomTom.
 Es un fork de [MY OSM](https://github.com/Gris-S/my-osm), de Gris-S (GPL-3.0-or-later).
 
-**Antes de empezar, lee `docs/ESTADO.md`** (qué funciona, qué falta y en qué orden).
+**Antes de empezar, lee `docs/ESTADO.md`** (entorno y rutas, qué funciona, qué falta y en qué orden).
 Antes de tocar una parte del código, lee solo su sección en `app/CLAUDE.md` (4.700 líneas, en francés): búscala con `grep -n "^#" app/CLAUDE.md`.
 
 Estas reglas prevalecen sobre las del original, que siguen al final.
@@ -25,6 +25,7 @@ Estas reglas prevalecen sobre las del original, que siguen al final.
 - Subir la versión en cada entrega: `0.2.0-alpha.N` en `app/package.json` y `app/package-lock.json`.
 - El APK lo construye GitHub Actions (`.github/workflows/apk.yml`) al subir a `main`. No hace falta Android Studio.
 - Después de subir, comprobar que la ejecución de Actions termina bien.
+- `docs/RELEASE.md`, `docs/fdroid`, `fastlane/` y `docker/` son del proyecto original: no se siguen ni se actualizan.
 - No se publica la imagen Docker y no se usa `outils/save.sh`: el historial de Git es la copia de seguridad.
 - Identificador: `io.github.x4ng318i.navi`. No cambiarlo nunca: Android la trataría como otra app. El paquete Java sigue siendo `org.osmlocal.plans`.
 

@@ -5,6 +5,38 @@ Actualizar este archivo al terminar cada tarea. Última actualización: 31-12-20
 ## Objetivo
 Conducir con avisos de atascos, accidentes, obras y cortes, sin Google. Uso: móvil con GrapheneOS, sin servicios de Google, sobre un soporte. Zona principal: Alemania.
 
+## Entorno
+
+| Qué | Dónde |
+|---|---|
+| Carpeta en el portátil (Windows) | `C:\Users\NEO\Proyectos\Navi` |
+| Repositorio | https://github.com/4ng318I/Navi (rama única `main`) |
+| Original (`upstream`) | https://github.com/Gris-S/my-osm |
+| Descarga del APK de prueba | https://github.com/4ng318I/Navi/actions → última ejecución correcta → `Navi-APK` |
+| Versiones firmadas (desde la tarea 2) | https://github.com/4ng318I/Navi/releases |
+| Clave de TomTom | https://my.tomtom.com → en la app, **Menu › API** |
+| Archivo de firma `navi.jks` (tarea 2) | Fuera de la carpeta del proyecto y de GitHub |
+
+**Dentro del proyecto:**
+
+| Ruta | Contenido |
+|---|---|
+| `CLAUDE.md` | Reglas de trabajo |
+| `docs/ESTADO.md` | Este archivo: estado y tareas |
+| `app/src/` | Código de la app |
+| `app/src/navigation/car/` | Navegación en coche: `useCarNavigation.ts` (sesión), `carRoute.ts` (rutas), `RouteChoice.tsx` (elegir ruta), `carCamera.ts` (zoom) |
+| `app/src/components/MapView.tsx` | El mapa y la cámara |
+| `app/src/services/` | Conexiones: rutas, tráfico, claves |
+| `app/src/i18n/`, `app/src/navigation/strings.ts` | Textos de pantalla |
+| `app/src/config.ts` | Direcciones de los servicios y tiempos de espera |
+| `app/tests/` | Pruebas |
+| `apk/` | Envoltura Android |
+| `.github/workflows/apk.yml` | Construcción del APK |
+
+**Programas:** Git, VS Code con Claude Code y Node.js (versión 22 o posterior). El APK se construye en GitHub, así que Android Studio no hace falta. Solo la tarea 2 necesita Java (JDK) para crear la firma.
+
+**No trabajar dentro de Proton Drive ni OneDrive:** la sincronización puede dañar el repositorio.
+
 ## Comprobado en el móvil (versión 0.2.0-alpha.1)
 - ✅ Se instala junto a MY OSM.
 - ✅ Encuentra la ubicación.
