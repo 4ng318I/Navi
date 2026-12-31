@@ -68,3 +68,28 @@ export function zoomFor(distanceMeters: number, lat: number): number {
   // et une valeur au millième relancerait une animation pour rien.
   return Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Math.round(zoom * 10) / 10));
 }
+
+/**
+ * Où la caméra se pose, et si elle le sait de première main.
+ *
+ * Trois cas, et le deuxième est celui qui manquait : tant que le suivi de
+ * navigation n'avait pas rendu son premier relevé, la session ne donnait
+ * **aucune** caméra. La carte gardait alors le cadrage du panneau
+ * d'itinéraire — tout le trajet à l'écran — et il fallait zoomer aux doigts
+ * pour se retrouver. Le GPS met quelques secondes à répondre au mieux, et la
+ * session lui en laisse quarante-cinq.
+ *
+ * - un relevé est arrivé et la session tient son centre : c'est lui, `fresh` ;
+ * - rien encore, mais l'application connaît une position : on s'y pose, le
+ *   temps que le premier relevé arrive. Pas de flèche dans ce cas — un repère
+ *   posé sur une position périmée serait pire que pas de repère ;
+ * - on ne sait rien du tout : la carte reste où elle est.
+ */
+export function drivingCenter(
+  tracked: { lon: number; lat: number } | null,
+  hasFix: boolean,
+  lastKnown: { lon: number; lat: number } | null | undefined
+): { center: { lon: number; lat: number }; fresh: boolean } | null {
+  if (hasFix && tracked) return { center: tracked, fresh: true };
+  return lastKnown ? { center: lastKnown, fresh: false } : null;
+}

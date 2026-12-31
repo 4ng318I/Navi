@@ -313,6 +313,12 @@ const fr = {
   "car.startAria": "Choisir un itinéraire et démarrer la navigation",
   "car.pickOnMap": "Touchez un itinéraire pour le voir, une seconde fois pour partir",
   "car.pickOnMapSingle": "Touchez l'itinéraire pour partir",
+  // Le gros bouton du bas de l'écran de choix. Au volant, viser une bulle
+  // posée sur un tracé demande deux contacts et une visée précise, alors que
+  // la plupart du temps on veut simplement partir. Les bulles restent : on
+  // compare si on le veut, on ne le doit plus.
+  "car.goFastest": "Partir par le plus rapide",
+  "car.goFastestAria": "Démarrer la navigation par l'itinéraire le plus rapide",
   "car.computingChoices": "Recherche des itinéraires…",
   "car.cancel": "Annuler",
   "car.incident.roadworks": "Travaux",
@@ -691,6 +697,8 @@ const en: NavDict = {
   "car.startAria": "Pick a route and start navigation",
   "car.pickOnMap": "Tap a route to see it, tap again to set off",
   "car.pickOnMapSingle": "Tap the route to set off",
+  "car.goFastest": "Go the fastest way",
+  "car.goFastestAria": "Start navigation on the fastest route",
   "car.computingChoices": "Looking for routes…",
   "car.cancel": "Cancel",
   "car.incident.roadworks": "Roadworks",

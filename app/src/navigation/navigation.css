@@ -1541,6 +1541,64 @@
   box-shadow: var(--shadow-float);
 }
 
+/* À plusieurs itinéraires, la barre porte en plus le gros bouton de départ :
+   elle passe en colonne, et s'étend alors sur toute la largeur disponible —
+   `fit-content` taillerait le bouton sur la longueur du texte au-dessus. */
+.car-choice-bar.has-go {
+  flex-direction: column;
+  align-items: stretch;
+  width: auto;
+  padding: 10px;
+  gap: 10px;
+  border-radius: 22px;
+}
+
+/* La ligne d'origine : le texte, et « Annuler ». */
+.car-choice-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.car-choice-bar.has-go .car-choice-row {
+  padding-left: 6px;
+}
+
+/* Le gros bouton de départ. Large sur toute la barre et haut de 56 px : c'est
+   une cible qu'on vise au pouce, en voiture, sans regarder longtemps. Il porte
+   son chiffre — durée et péage — pour qu'on sache ce qu'on lance. */
+.car-choice-go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 18px;
+  border-radius: 16px;
+  background: var(--accent);
+  color: #fff;
+  text-align: left;
+}
+
+.car-choice-go-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.car-choice-go-title {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+/* La seconde ligne est l'information, pas l'ordre : elle reste lisible sur le
+   fond plein sans lui disputer l'attention. */
+.car-choice-go-detail {
+  font-size: 13px;
+  opacity: 0.85;
+}
+
 /* Le texte prend toute la place qu'« Annuler » laisse, et se répartit en
    lignes égales quand il en faut deux — plutôt qu'un mot orphelin. */
 .car-choice-text {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { LonLat, RouteResult } from "../../types";
 import { distance } from "../geo";
 import { useNavCameraMode } from "../settings";
@@ -10,7 +10,7 @@ import { getCarRoutes, hasLiveEngine, type CarRoute } from "./carRoute";
 import { CAR_OFF_ROUTE_FIXES, bearingAround, computeCarProgress, isOffRoute, type CarProgress } from "./carProgress";
 import { pointAtMeters } from "../geo";
 import { rerouteRetryDelayMs, targetsAhead, REROUTE_MIN_GAP_MS } from "../progress";
-import { bubbleAnchors, getCarProposals, type CarProposal, type ProposalId } from "./proposals";
+import { bubbleAnchors, fastestProposal, getCarProposals, type CarProposal, type ProposalId } from "./proposals";
 import { useSimulatedDriver } from "./carSimulate";
 import { INCIDENT_LABEL, keepJamStart, trafficOverlay, trafficSegments, trafficSpans, type CarTraffic, type TrafficIncident, type TrafficSpan } from "./carTraffic";
 import { note } from "../journal";
@@ -24,7 +24,7 @@ import { offlineTileStats } from "../../services/offline/nativeTiles";
 import { NO_STREAK, nextCameraBearing, nextWrongWay, type CameraBearing } from "./heading";
 import { createRoutePreloader, type RoutePreloader } from "./routeTiles";
 import { playRadarChime, radarAhead, radarsAlong, releaseRadarSound, type RouteRadar } from "./radars";
-import { ARROW_BACKTRACK_METERS, CAMERA_DEAD_ZONE, NAV_PITCH, ZOOM_DEFAULT, paddingTop, zoomFor } from "./carCamera";
+import { ARROW_BACKTRACK_METERS, CAMERA_DEAD_ZONE, NAV_PITCH, ZOOM_DEFAULT, drivingCenter, paddingTop, zoomFor } from "./carCamera";
 import { choiceDetail, durationLabel, withMargin } from "./carLabels";
 import { HEADING_MAX_AGE_MS, HEADING_MIN_SPEED, useTravelHeading } from "./useTravelHeading";
 import { useSpeedState, type SpeedState } from "./useSpeedState";
@@ -165,6 +165,15 @@ export interface CarNavSession {
   choose: (points: LonLat[], names?: { to?: string | null }) => void;
   /** Retient une proposition et démarre le guidage. */
   start: (id: ProposalId) => void;
+  /**
+   * Démarre avec la proposition la plus rapide, sans en toucher la bulle.
+   *
+   * C'est le gros bouton du bas de l'écran de choix : au volant, viser une
+   * bulle posée sur un tracé demande deux contacts et une visée précise, et
+   * **la plupart du temps on veut simplement partir**. Les bulles restent —
+   * comparer les parcours reste possible, ce n'est plus obligatoire.
+   */
+  startFastest: () => void;
   stop: () => void;
   recenter: () => void;
   notifyPan: () => void;
@@ -219,7 +228,14 @@ export const RECENTER_AFTER_MS = 5000;
 
 const NO_POSE: CarPose = { fix: null, progress: null, route: null, arrow: null, center: null, bearing: null };
 
-export function useCarNavigation(): CarNavSession {
+/**
+ * @param lastKnown La dernière position connue de l'application
+ *   (`useGeolocation`), pour cadrer la carte **avant** le premier relevé du
+ *   suivi de navigation. Sans elle, la carte restait au zoom du panneau
+ *   d'itinéraire le temps que le GPS réponde — quelques secondes au mieux,
+ *   quarante-cinq au pire — et il fallait zoomer aux doigts.
+ */
+export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
   const [active, setActive] = useState(false);
   const [status, setStatus] = useState<CarNavStatus>("idle");
   const [proposals, setProposals] = useState<CarProposal[] | null>(null);
@@ -354,6 +370,10 @@ export function useCarNavigation(): CarNavSession {
   }, [status]);
   useWakeLock(running && !parked);
 
+  // Le départ, relu par `choose` au moment où les propositions arrivent : il est
+  // déclaré plus bas, et `choose` est mémorisé sans dépendance.
+  const beginRef = useRef<(proposal: CarProposal) => void>(() => {});
+
   /** Ouvre l'écran de choix : deux appels au moteur, rien n'est encore engagé. */
   const choose = useCallback((points: LonLat[], names?: { to?: string | null }) => {
     if (points.length < 2) return;
@@ -394,6 +414,28 @@ export function useCarNavigation(): CarNavSession {
           minutes: found.map((p) => Math.round(p.route.durationSeconds / 60)),
         });
         setProposalsAt(Date.now());
+        // **Une seule proposition n'est pas un choix : on part directement.**
+        //
+        // « Démarrer » ouvrait l'écran de choix dans tous les cas, et il
+        // fallait ensuite toucher la bulle du seul parcours proposé pour que le
+        // guidage — donc le cadrage de la carte — commence. Le cas est le plus
+        // courant de tous : un trajet sans autoroute payante ne donne qu'une
+        // proposition, et sans clé TomTom il n'y en a jamais plus d'une.
+        //
+        // `found.length === 1` dit bien « un seul chemin », quel que soit
+        // l'identifiant : `free` quand le trajet **le plus rapide** ne croise
+        // aucun péage — `proposals.ts` n'en propose alors pas d'autre, « il n'y
+        // a qu'un chemin à proposer » —, `fast` sans clé. Ce n'est donc pas
+        // l'étiquette « sans péage » qui passe pour un choix unique
+        // (`tests/carStart.test.ts` garde les trois cas).
+        //
+        // Le départ part d'ici et non d'un effet : `beginRef` tient la version
+        // du rendu courant, et l'état de React — `proposals` — n'est pas encore
+        // écrit à cet instant.
+        if (found.length === 1) {
+          note("car.onlyRoute", { proposal: found[0].id });
+          beginRef.current(found[0]);
+        }
       })
       .catch((e: unknown) => {
         if (controller.signal.aborted) return;
@@ -409,11 +451,14 @@ export function useCarNavigation(): CarNavSession {
    * a été demandée sans les manœuvres, sans les voies et sans les vitesses, qui
    * pèsent cinq fois le reste et n'avaient pas à être téléchargées pour trois
    * itinéraires dont deux seraient écartés.
+   *
+   * Elle est reçue **telle quelle** et non cherchée dans l'état : le départ
+   * direct à une seule proposition part du `.then()` du calcul, où l'état de
+   * React n'est pas encore écrit (voir `choose`).
    */
-  const start = useCallback(
-    (id: ProposalId) => {
-      const proposal = proposals?.find((p) => p.id === id);
-      if (!proposal) return;
+  const begin = useCallback(
+    (proposal: CarProposal) => {
+      const id = proposal.id;
       setChosen(proposal);
       setStatus("computing");
       // La carte a pu être déplacée pendant qu'on comparait les parcours : le
@@ -437,8 +482,29 @@ export function useCarNavigation(): CarNavSession {
         heading,
       });
     },
-    [proposals, travelHeading, fixRef]
+    [travelHeading, fixRef]
   );
+
+  // La ref déclarée plus haut reçoit le départ du rendu courant, après le
+  // rendu (même raison que `useLatest` : un rendu abandonné ne laisse rien).
+  useLayoutEffect(() => {
+    beginRef.current = begin;
+  });
+
+  /** Retient la proposition que l'on vient de toucher sur la carte. */
+  const start = useCallback(
+    (id: ProposalId) => {
+      const proposal = proposals?.find((p) => p.id === id);
+      if (proposal) begin(proposal);
+    },
+    [proposals, begin]
+  );
+
+  /** Le gros bouton du bas : partir par le plus rapide, sans viser de bulle. */
+  const startFastest = useCallback(() => {
+    const fastest = proposals ? fastestProposal(proposals) : null;
+    if (fastest) begin(fastest);
+  }, [proposals, begin]);
 
   const stop = useCallback(() => {
     note("car.stop", { tiles: { ...offlineTileStats } });
@@ -1061,7 +1127,31 @@ export function useCarNavigation(): CarNavSession {
     if (active && status === "choosing") {
       return { position: null, heading: 0, choices, boldRoute: false, camera: null, frame };
     }
-    if (!active || !fix || !cameraCenter) return null;
+    if (!active) return null;
+    // **Avant le premier relevé, la carte se cale sur la dernière position
+    // connue** (celle du panneau d'itinéraire) : voir `drivingCenter`. Sans
+    // elle, il n'y avait aucune caméra tant que le suivi n'avait pas répondu,
+    // et la carte gardait le cadrage du panneau — tout le trajet à l'écran.
+    const placing = drivingCenter(cameraCenter, !!fix, lastKnown);
+    if (!placing) return null;
+    // Pas de flèche sur une position qui n'est pas du suivi, et pas de cap : une
+    // position périmée et un cap inventé sont pires que leur absence. Le zoom
+    // est celui de la conduite, puisque c'est précisément ce qui manquait.
+    if (!placing.fresh) {
+      const fallback = placing.center;
+      return {
+        position: null,
+        heading: 0,
+        choices: null,
+        boldRoute: true,
+        traffic: mapTraffic,
+        camera: follow
+          ? { center: fallback, bearing: 0, pitch: NAV_PITCH, zoom: ZOOM_DEFAULT, paddingTop: paddingTop() }
+          : null,
+        frame: null,
+      };
+    }
+    if (!fix || !cameraCenter) return null;
     // `heading` n'oriente que la caméra ; la flèche prend le cap du tracé sous
     // elle quand elle y est aimantée. Surtout pas `progress.pathBearing` à
     // l'arrêt : lissé sur cent mètres, il regarde déjà la rue d'après, et la
@@ -1090,7 +1180,7 @@ export function useCarNavigation(): CarNavSession {
         : null,
       frame: null,
     };
-  }, [active, fix, progress, follow, cameraMode, status, choices, frame, mapTraffic, arrowTrack, cameraCenter, cameraBearing]);
+  }, [active, fix, progress, follow, cameraMode, status, choices, frame, mapTraffic, arrowTrack, cameraCenter, cameraBearing, lastKnown]);
 
   // **La carte revient seule à la voiture** (demande explicite, 13 octobre
   // 2026) : au volant, on regarde plus loin d'un geste et l'on n'a pas la main
@@ -1158,6 +1248,7 @@ export function useCarNavigation(): CarNavSession {
     map,
     choose,
     start,
+    startFastest,
     stop,
     recenter,
     notifyPan,

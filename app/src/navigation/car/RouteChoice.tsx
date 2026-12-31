@@ -1,7 +1,9 @@
-import { LoaderCircle, X } from "lucide-react";
+import { LoaderCircle, Navigation, X } from "lucide-react";
 import { useNav } from "../strings";
 import type { CarNavSession } from "./useCarNavigation";
 import { useBackClose } from "../../hooks/useBackClose";
+import { choiceDetail, durationLabel, withMargin } from "./carLabels";
+import { fastestProposal } from "./proposals";
 
 // ---------------------------------------------------------------------------
 // Le choix d'itinéraire, avant de démarrer.
@@ -34,34 +36,56 @@ export function RouteChoice({ session }: { session: CarNavSession }) {
   if (!session.active || session.status !== "choosing") return null;
 
   const count = session.proposals?.length ?? 0;
+  // Une seule proposition ne passe plus par ici : la session part d'elle-même
+  // (voir `useCarNavigation`). Le gros bouton n'a donc de sens qu'à plusieurs.
+  const fastest = count > 1 && session.proposals ? fastestProposal(session.proposals) : null;
 
   return (
-    <div className="car-choice-bar">
-      <span className="car-choice-text">
-        {!session.proposals && !session.error && (
-          <>
-            <LoaderCircle size={15} className="nav-spin" />
-            {nav("car.computingChoices")}
-          </>
+    <div className={fastest ? "car-choice-bar has-go" : "car-choice-bar"}>
+      <div className="car-choice-row">
+        <span className="car-choice-text">
+          {!session.proposals && !session.error && (
+            <>
+              <LoaderCircle size={15} className="nav-spin" />
+              {nav("car.computingChoices")}
+            </>
+          )}
+          {session.error && <span className="car-choice-failed">{session.error}</span>}
+          {/* Une seule proposition n'est pas un choix : on le dit autrement, sinon
+              « touchez une bulle pour partir » invite à comparer ce qui n'a pas
+              d'alternative. */}
+          {count > 0 && nav(count > 1 ? "car.pickOnMap" : "car.pickOnMapSingle")}
+        </span>
+
+        {/* Sans clé TomTom, OSRM rend un seul trajet et ne sait rien ni du trafic
+            ni des péages. Le dire vaut mieux que de laisser croire qu'il n'existe
+            qu'un chemin. */}
+        {count === 1 && session.proposals?.[0].route.live === false && (
+          <span className="car-choice-hint">{nav("car.noKeyHint")}</span>
         )}
-        {session.error && <span className="car-choice-failed">{session.error}</span>}
-        {/* Une seule proposition n'est pas un choix : on le dit autrement, sinon
-            « touchez une bulle pour partir » invite à comparer ce qui n'a pas
-            d'alternative. */}
-        {count > 0 && nav(count > 1 ? "car.pickOnMap" : "car.pickOnMapSingle")}
-      </span>
 
-      {/* Sans clé TomTom, OSRM rend un seul trajet et ne sait rien ni du trafic
-          ni des péages. Le dire vaut mieux que de laisser croire qu'il n'existe
-          qu'un chemin. */}
-      {count === 1 && session.proposals?.[0].route.live === false && (
-        <span className="car-choice-hint">{nav("car.noKeyHint")}</span>
+        <button className="car-choice-cancel" onClick={session.stop}>
+          <X size={15} />
+          {nav("car.cancel")}
+        </button>
+      </div>
+
+      {/* Le gros bouton de départ, **sous** le texte : c'est le geste qu'on
+          fait le plus souvent, et au volant il doit être large et bas, à portée
+          du pouce. Il annonce la durée et le péage de ce qu'il va lancer —
+          partir sans savoir ce qu'on prend serait pire que de viser une bulle. */}
+      {fastest && (
+        <button className="car-choice-go" onClick={session.startFastest} aria-label={nav("car.goFastestAria")}>
+          <Navigation size={20} fill="currentColor" />
+          <span className="car-choice-go-text">
+            <span className="car-choice-go-title">{nav("car.goFastest")}</span>
+            <span className="car-choice-go-detail">
+              {durationLabel(withMargin(fastest.route.durationSeconds))} ·{" "}
+              {choiceDetail(fastest.toll, fastest.route.trafficDelaySeconds)}
+            </span>
+          </span>
+        </button>
       )}
-
-      <button className="car-choice-cancel" onClick={session.stop}>
-        <X size={15} />
-        {nav("car.cancel")}
-      </button>
     </div>
   );
 }

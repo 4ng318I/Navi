@@ -12,6 +12,9 @@ Licencia: GPL-3.0-or-later, igual que el original (ver [LICENSE](LICENSE)).
 - Un servidor de rutas que no contesta da un aviso a los 20 segundos.
 - El GPS dispone de 45 segundos para encontrar la primera posición.
 - Si TomTom rechaza la clave, la app lo explica en vez de parecer que sigue cargando.
+- Al pulsar Start, la navegación arranca sola cuando solo hay una ruta posible, y el mapa se acerca
+  a la posición enseguida. Con varias rutas, un botón grande abajo sale por la más rápida, y las
+  burbujas del mapa siguen ahí para comparar.
 - Nombre e identificador propios, para instalarse junto a MY OSM.
 - El APK se genera con GitHub Actions. No se publica la imagen Docker.
 

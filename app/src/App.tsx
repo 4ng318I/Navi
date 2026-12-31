@@ -95,7 +95,10 @@ export default function App() {
   // l'espace, un voyageur avance dans l'horaire, et sous terre il n'y a pas de
   // position à suivre. Les deux ne sont jamais actives ensemble.
   const transitNav = useTransitNavigation();
-  const carNav = useCarNavigation();
+  // La dernière position connue est passée à la navigation voiture : elle
+  // cadre la carte le temps que le premier relevé du suivi arrive (voir
+  // `useCarNavigation`).
+  const carNav = useCarNavigation(geolocation.position);
   // Le mode course (`src/navigation/running/`) : chronomètre, tracé orange, fiche de fin.
   const run = useRunSession();
   // Le bouton de course peut être masqué depuis la fenêtre « Modes » du menu.

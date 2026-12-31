@@ -244,3 +244,25 @@ function rough(a: LonLat, b: LonLat): number {
   const y = (a.lat - b.lat) * 110540;
   return Math.hypot(x, y);
 }
+
+/**
+ * La proposition la plus rapide : celle que lance le gros bouton de départ.
+ *
+ * **Ce n'est pas forcément celle qui porte l'identifiant `fast`.** Sans clé
+ * TomTom il n'y a qu'une proposition, et elle s'appelle `fast` ; quand le
+ * trajet le plus rapide ne croise aucun péage, la seule proposition s'appelle
+ * `free`. Chercher le minimum reste vrai dans tous les cas, et le restera si
+ * l'ordre de la liste change.
+ *
+ * La comparaison porte sur les **durées brutes du moteur**, jamais sur celles
+ * qu'affiche la bulle : `withMargin` est proportionnelle et ne changerait pas
+ * l'ordre, mais la règle du projet est que les itinéraires se comparent sur le
+ * chiffre du moteur (voir `carLabels.ts`).
+ */
+export function fastestProposal(proposals: CarProposal[]): CarProposal | null {
+  let best: CarProposal | null = null;
+  for (const proposal of proposals) {
+    if (!best || proposal.route.durationSeconds < best.route.durationSeconds) best = proposal;
+  }
+  return best;
+}

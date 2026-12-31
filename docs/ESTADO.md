@@ -1,6 +1,6 @@
 # Estado de Navi
 
-Actualizar este archivo al terminar cada tarea. Última actualización: 31-12-2026.
+Actualizar este archivo al terminar cada tarea. Última actualización: 31-12-2026 (0.2.0-alpha.4).
 
 ## Objetivo
 Conducir con avisos de atascos, accidentes, obras y cortes, sin Google. Uso: móvil con GrapheneOS, sin servicios de Google, sobre un soporte. Zona principal: Alemania.
@@ -42,25 +42,32 @@ Conducir con avisos de atascos, accidentes, obras y cortes, sin Google. Uso: mó
 - ✅ Encuentra la ubicación.
 - ✅ Calcula y dibuja la ruta en coche.
 - ✅ Con una clave de TomTom correcta, desaparece el error 401 al pulsar Start.
-- ❌ Tras pulsar Start, el mapa no se acerca a la posición (tarea 1).
+- ❌ Tras pulsar Start, el mapa no se acerca a la posición — **corregido en 0.2.0-alpha.4, falta probarlo en el móvil** (tarea 1).
 
 ## Hecho en el código
 - Límite de 20 s al calcular rutas (`app/src/services/deadline.ts`) y 45 s para el GPS.
 - El panel muestra la ruta de TomTom sin esperar a OSRM.
 - 0.2.0-alpha.2: mensajes claros para los errores 401 y 403 de TomTom, y sin rueda girando cuando hay un error. Sin probar en el móvil.
+- 0.2.0-alpha.3: `npm audit fix` en `app/`. Quedan 4 avisos moderados, solo de herramientas de desarrollo (`glob` y `minimatch`, a través de `workbox-build` y `vite-plugin-pwa`): arreglarlos exige bajar `vite-plugin-pwa` a 1.1.0, un cambio incompatible. `npm audit --omit=dev` sigue en 0, así que nada de eso entra en el APK.
+- 0.2.0-alpha.4: el mapa se acerca al empezar a conducir (tarea 1). Sin probar en el móvil.
 
 ## Pendiente, por orden
 
-### 1. El mapa no se acerca al empezar a conducir
-**Lo que se ve:** tras Start hay que hacer zoom con los dedos.
+### 1. El mapa no se acerca al empezar a conducir — hecho en 0.2.0-alpha.4
 
-**Causa probable, sin confirmar en el móvil:** Start no inicia la navegación. Abre una pantalla para elegir ruta (`status === "choosing"`), y hay que tocar una burbuja del mapa. Hasta entonces `useCarNavigation.ts` devuelve `camera: null` a propósito.
+**Causa, confirmada en el código** (no solo probable):
 
-**Propuesta:** empezar directamente si solo hay una ruta. Si hay varias, poner abajo un botón grande que arranque con la más rápida y mantener las burbujas. No tratar como «única ruta» el caso de una propuesta sin peaje sin revisar `proposals.ts`.
+1. `Start` no arrancaba la navegación, abría la pantalla de elección (`status === "choosing"`), y mientras tanto `useCarNavigation.ts` devolvía `camera: null` a propósito. Sin tocar una burbuja del mapa, el mapa no se acercaba nunca.
+2. Aunque se tocara la burbuja, la cámara esperaba el **primer relevo del GPS**: `if (!active || !fix || !cameraCenter) return null`. Hasta entonces el mapa se quedaba con el encuadre del panel de ruta — toda la ruta en pantalla.
 
-**Si ya se había tocado la burbuja:** la cámara también espera la primera posición de `useNavPosition` (`if (!active || !fix || !cameraCenter) return null`). Usar mientras tanto la posición ya conocida del panel. Ver también `ZOOM_DEFAULT` en `carCamera.ts` y `easeNavCamera` en `MapView.tsx`.
+**Hecho:**
 
-**Terminado cuando:** desde Start hasta ver la flecha de cerca hay como mucho un toque, y ningún gesto de zoom.
+- **Con una sola ruta, Start arranca directo.** El arranque sale del `.then()` del cálculo de propuestas, en cuanto se sabe que solo hay una (`useCarNavigation.ts`). No se confunde con la etiqueta «sin peaje»: `proposals.ts` solo devuelve una propuesta cuando el trayecto **más rápido** no cruza ningún peaje (no hay otro camino que ofrecer) o cuando no hay clave de TomTom. Los tres casos están en `app/tests/carStart.test.ts`.
+- **Con varias rutas, un botón grande abajo** («Partir par le plus rapide» / «Go the fastest way», `RouteChoice.tsx`): sale por la más rápida y dice su duración y su peaje. Las burbujas del mapa siguen ahí: comparar es posible, ya no obligatorio.
+- **Mientras el GPS da la primera posición, el mapa se centra en la última conocida**, con el zoom de conducción (`drivingCenter` en `carCamera.ts`; `App.tsx` pasa `geolocation.position` al hook). Sin flecha en ese momento: un marcador sobre una posición caducada engaña más de lo que ayuda.
+- El seguimiento con zoom de conducción y la vuelta sola tras mover el mapa con el dedo no se han tocado: ya funcionaban (`RECENTER_AFTER_MS`, 5 s).
+
+**Falta probarlo en el móvil** (ver abajo, «Qué probar en el móvil»).
 
 ### 2. Firma definitiva
 Sin ella, cada versión obliga a desinstalar y se pierden la clave y los ajustes. El flujo ya está preparado. La clave la crea el usuario en su ordenador, fuera de la carpeta del proyecto (necesita un JDK):
@@ -85,6 +92,15 @@ Añadirlo en `app/src/i18n/` y `app/src/navigation/strings.ts`, incluida la voz.
 - ¿Cambia de ruta sola cuando aparece un corte?
 - Avisos de radar: en Alemania está prohibido usarlos al conducir. Comprobar si muestran algo allí y dejarlos desactivados.
 - Icono propio, para distinguirla de MY OSM.
+
+## Qué probar en el móvil (0.2.0-alpha.4)
+
+Tarea 1, lo que solo se ve conduciendo:
+
+1. **Ruta corta sin autopista de peaje** (lo más habitual). Pon destino, pulsa **Start**: la app no debe enseñar la barra de elección; el mapa se acerca solo a tu posición, en vista de conducción, y aparece la flecha. **Ningún gesto de zoom, ningún toque en el mapa.**
+2. **Ruta larga con peaje** (por ejemplo cruzando Alemania por una autopista francesa de peaje, o cualquier trayecto donde salgan varias burbujas). Abajo debe salir un **botón azul grande** con «Go the fastest way» y, debajo, la duración y el peaje. Al pulsarlo arranca la navegación y el mapa se acerca. Las burbujas de las rutas siguen en el mapa: tocarlas dos veces también arranca, como antes.
+3. **Primer arranque con el GPS frío.** Pulsa Start nada más abrir la app: el mapa debe acercarse a la última posición conocida enseguida (sin flecha todavía) y la flecha aparece cuando el GPS responde.
+4. **Mover el mapa con el dedo mientras conduces**: a los 5 segundos sin tocar debe volver solo a la posición.
 
 ## Decisiones tomadas
 - **Sin Android Auto.** Habría que rehacer la navegación en código nativo y Android Auto bloquea las apps de navegación que no vienen de Google Play.
