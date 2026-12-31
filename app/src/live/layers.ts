@@ -1,5 +1,5 @@
 import type { Map as MLMap, GeoJSONSource, PointLike } from "maplibre-gl";
-import { BIKE_ICON, type IconNode } from "../filters";
+import { BIKE_ICON, FUEL_ICON, type IconNode } from "../filters";
 import { buildPillImage, type PillStyle } from "../utils/markerImage";
 import type { BikeStation } from "./bikes";
 import type { Charger, FuelStation, LiquidFuel } from "./fuel";
@@ -27,17 +27,12 @@ export const LIVE_BIKES_SOURCE = "live-bikes";
 export const LIVE_FUEL_SOURCE = "live-fuel";
 const DOTS = "-dots";
 const PILLS = "-pills";
+export { FUEL_ICON };
+
 export const LIVE_LAYERS = [LIVE_BIKES_SOURCE, LIVE_FUEL_SOURCE].flatMap((id) => [id + DOTS, id + PILLS]);
 
 /** En deçà du zoom d'ouverture, les vélos et les bornes ne sont que des points : ils sont des centaines. */
 export const LIVE_PILL_ZOOM = 14;
-
-export const FUEL_ICON: IconNode = [
-  ["path", { d: "M3 22h12" }],
-  ["path", { d: "M4 9h10" }],
-  ["path", { d: "M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18" }],
-  ["path", { d: "M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.8a2 2 0 0 0-.6-1.4L18 5" }],
-];
 
 export const CHARGER_ICON: IconNode = [
   ["path", { d: "M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z" }],

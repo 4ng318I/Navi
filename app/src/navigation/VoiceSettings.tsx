@@ -17,7 +17,7 @@ import {
 //
 // **Une langue, puis ses voix** (demande explicite, 13 octobre 2026 : la liste
 // de toutes les voix à plat était trop longue). Le sélecteur ne propose que
-// les langues **déjà téléchargées**, espagnol et allemand seulement ; en choisir une déplie ses voix, chacune
+// les langues **déjà téléchargées**, allemand seulement ; en choisir une déplie ses voix, chacune
 // avec son bouton d'écoute — Android ne dit ni « homme » ni « femme », il n'y
 // a qu'à entendre. « Voix par défaut du téléphone » ne déplie rien. Le lien du
 // bas ouvre l'écran du moteur pour en télécharger d'autres ; la liste est

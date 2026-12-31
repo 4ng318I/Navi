@@ -83,4 +83,25 @@ describe("branchement sur la carte", () => {
     expect(onError).toHaveBeenLastCalledWith(null);
     stop();
   });
+
+  it("n'insiste pas sur un refus, et dit celui du trafic une seule fois", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubGlobal("window", { addEventListener: () => {}, removeEventListener: () => {} });
+    vi.stubGlobal("document", { addEventListener: () => {}, removeEventListener: () => {}, visibilityState: "visible" });
+    const { map, fire } = fakeMap();
+    const onError = vi.fn();
+    const stop = retryMissingTiles(map as unknown as maplibregl.Map, { current: onError });
+    const refused = { sourceId: "traffic-flow-source", tile: { tileID: { canonical: tile } }, error: { message: "403", status: 403 } };
+    fire("error", refused);
+    fire("error", refused);
+    vi.advanceTimersByTime(60_000);
+    expect(map.refreshTiles).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledWith(t("traffic.flowRefused", { status: 403 }));
+    // Trop de demandes, ou le serveur en panne : cela, si.
+    fire("error", { ...refused, sourceId: "osm", error: { message: "429", status: 429 } });
+    vi.advanceTimersByTime(2_100);
+    expect(map.refreshTiles).toHaveBeenCalledTimes(1);
+    stop();
+  });
 });

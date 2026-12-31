@@ -177,10 +177,10 @@ anglais** (demande explicite) : le `README.md` racine — sa version française 
 notes de release. Les autres documents (`app/README.md`, `docs/`, `notes/`)
 restent en français.
 
-L'interface, elle, est **traduite** : dans Navi, en espagnol (`src/i18n/es.ts`,
-servi par défaut) et en allemand (`src/i18n/de.ts`), rien d'autre. Le français
+L'interface, elle, est **traduite** : dans Navi, en allemand (`src/i18n/de.ts`), rien
+d'autre. Le français
 (`src/i18n/fr.ts`) n'est que la référence des clés et n'entre pas dans
-l'application. Le choix se fait dans les paramètres. **Aucune phrase destinée à l'utilisateur ne
+l'application. Il n'y a pas de réglage de langue. **Aucune phrase destinée à l'utilisateur ne
 s'écrit donc en dur dans un composant** — voir « Langue de l'interface » plus
 bas.
 
@@ -1064,7 +1064,7 @@ s'ouvre depuis le menu principal.
   s'affiche seule, sans flèche orpheline (`routeLabel`).
 - **La liste dit la date, l'heure du départ, la durée et la distance**
   (demande explicite), en blanc pour une marche et en orange pour une course.
-  La date est courte : `14/09/26` en espagnol, `14.09.26` en allemand
+  La date est courte : `14.09.26`
   (`tripListTitle`). La destination n'est plus dans la
   ligne : elle reste en tête du détail.
 - **Un trajet déplié est seul à l'écran** (demande explicite) : les autres
@@ -1862,8 +1862,7 @@ tronçon.
 Le sélecteur ne propose que les langues **déjà téléchargées** ; en choisir une
 déplie ses voix, numérotées, chacune avec son bouton d'écoute — Android ne dit
 pas si une voix est masculine ou féminine. **Navi ne propose que les voix
-espagnoles et allemandes**, les deux langues où ses annonces sont écrites
-(`strings.es.ts`, `strings.de.ts`). **La voix parle sa langue, pas celle de l'interface**
+allemandes**, la langue où ses annonces sont écrites (`strings.de.ts`). **La voix parle sa langue, pas celle de l'interface**
 (alpha.95, demande explicite : une voix française lisait de l'anglais,
 l'application étant en anglais). `spokenLanguage` tire la langue de la voix
 retenue ; tout ce qui se dit est composé sous `inSpokenLanguage`, qui fait
@@ -2558,8 +2557,7 @@ Relecture F-Droid du 24 décembre (!49227), et demande de ne plus ouvrir sur Par
 - **Sous `SEARCH_WORLD_ZOOM` (3), pas de proximité**, ni dans la requête Photon ni
   dans `rankResults` : « London » rendait d'abord ceux du Cameroun.
 - **La recherche suit la langue de l'application** (Photon, Nominatim). Photon ne
-  connaît que `default`, `de`, `en`, `fr` et refuse `es` (400) : l'espagnol
-  demande `default`, les noms locaux. Un lieu
+  connaît que `default`, `de`, `en`, `fr` et refuse les autres (400). Un lieu
   sans ville affiche sa région et son pays, sinon huit « London » se confondent.
 - **Les heures de transports se lisent au fuseau de l'arrêt** (`tz` de MOTIS,
   `Europe/Paris` pour IDFM), **sans mention « Heure locale »** (retirée à la
@@ -3351,8 +3349,8 @@ Transports** ; carburants et recharge sont **une ligne des calques** qui suit
   « borne », « vélib »… donnent « Afficher toutes les … » puis les plus
   proches ; un réseau d'une autre ville (« Vélo'v ») recentre la carte sur
   elle ; un mode éteint le dit.
-- **Rien pendant la navigation voiture** (`live={!carGuiding}`), comme les
-  autres calques. Les prix le long du trajet sont l'étape suivante.
+- **Aussi pendant la navigation voiture** (Navi, 0.2.0-alpha.7) : prix si le mode
+  est allumé, sinon les stations d'OpenStreetMap. On ne les ouvre pas au volant.
 
 ### Photos de rue (Mapillary)
 
@@ -3471,9 +3469,28 @@ villages et lieux-dits plus tard.
 **MapLibre ne redemande jamais une tuile en échec tant qu'elle reste à l'écran** :
 un hoquet du réseau laissait une zone noire. `components/map/missingTiles.ts`
 note les échecs et les redemande (`services/tileRetry.ts`, deux secondes puis
-jusqu'à trente, tout de suite au retour du réseau). Pour que cela marche,
+jusqu'à trente, tout de suite au retour du réseau) — sauf un refus (4xx), qui ne
+change pas en insistant ; celui du trafic de TomTom se dit à l'écran. Pour que cela marche,
 `nativeTiles.ts` **ne rend plus de tuile vide** hors ligne — MapLibre la gardait
 pour bonne — et coupe une connexion qui ne répond pas.
+
+### La carte au volant (0.2.0-alpha.7)
+
+« Quand il zoome sur moi, la carte devient noire » (31 décembre 2026). Quatre
+causes, toutes dans des choix d'origine :
+
+- **La vue satellite était remplacée par le plan au départ.** Le fond choisi reste
+  désormais, avec les rues et leurs noms par-dessus (`HYBRID_LAYERS`).
+- **Le plan sombre n'avait presque pas de contraste** : sol `#292b30`, rues
+  `#494b54` (1,6). `styles/localNames.ts` le repeint à la lecture ; les contrastes
+  sont gardés par `tests/mapStyle.test.ts`.
+- **Le cadrage était un cran de zoom trop serré** : `zoomFor` comptait en tuiles de
+  256 pixels, MapLibre en a de 512. La navigation à pied (`useNavigation.ts`) a la
+  même constante et n'a pas été touchée.
+- **La définition tombait à 50 %** (`CAR_PIXEL_SHARE`), remontée à 75 %.
+
+Le trafic et les stations-service restent affichés au volant (`DRIVING_TYPES` dans
+`App`) ; les stations des tuiles ne sont retirées que si des prix les remplacent.
 
 ### Style sombre
 
@@ -3823,32 +3840,18 @@ route — tout est dans `localStorage` ou dans l'URL des services.
 
 ### Langue de l'interface (`src/i18n/`)
 
-Deux dictionnaires plats, `es.ts` et `de.ts`, et un magasin minuscule lu par
-`useSyncExternalStore`. Ce n'est **pas** un hook persisté comme les autres, et
-c'est délibéré : la langue est lue par une quarantaine de composants, dont
-certains très loin d'`App`. La descendre en prop traverserait toute
-l'application pour une valeur qui change une fois par an, et `App` n'a pas de
-contexte, par choix d'architecture. Le réglage lui-même suit en revanche le
-patron habituel : clé `osm-local:lang`, lecture tolérante aux pannes.
-
-**L'espagnol est servi par défaut ; espagnol et allemand sont les seules langues**
-(demande explicite, 31 décembre 2026). `systemLang()` retombe sur `es` pour tout
-téléphone qui n'est pas en allemand, et un ancien choix (`fr`, `en`) aussi.
-
-**« Système » s'écrit désormais dans la clé (`"system"`), il ne se déduit plus
-d'une absence.** Tant que l'absence signifiait « suivre l'appareil », les deux
-se confondaient sans dommage ; depuis que l'absence signifie « espagnol », les
-distinguer est vital. **Ne pas revenir à `removeItem`** pour ce choix : choisir
-« Système » puis rouvrir l'application rendrait l'espagnol, et l'option ne
-marcherait tout simplement pas. C'est la seule différence de patron avec le
-thème, dont « Automatique » efface bien sa clé.
+**L'allemand, et rien d'autre** (demande explicite, 31 décembre 2026 : l'essai
+espagnol + allemand mélangeait les deux à l'écran). Un dictionnaire plat,
+`de.ts`, sans réglage ni suivi du système ; un ancien choix est ignoré.
+L'interface d'origine (`useI18n`, `currentLang`, `currentLocale`) est gardée pour
+que les composants n'aient pas à changer.
 
 Points à connaître avant d'y toucher :
 
 - **`fr` est la référence, et elle seulement** : ses clés définissent le type
-  `Dict`, `es` et `de` sont typés dessus, et le fichier n'est pas embarqué. Une
+  `Dict`, `de` est typé dessus, et le fichier n'est pas embarqué. Une
   traduction manquante ou en trop **casse le build**. Ajouter une phrase, c'est
-  ajouter la clé aux trois. Après une fusion du projet d'origine, le build dit
+  ajouter la clé aux deux. Après une fusion du projet d'origine, le build dit
   donc ce qu'il reste à traduire.
 - **Un composant qui affiche du texte appelle `useI18n()`**, même s'il ne se
   sert que de `t` : c'est l'abonnement qui le redessine au changement de
@@ -3864,13 +3867,13 @@ Points à connaître avant d'y toucher :
   clés interdirait au traducteur de déplacer la variable dans sa phrase.
 - **Les pluriels ont deux clés** (`…_one`, `…_other`) choisies par `tp()`. Le type `PluralKey`
   n'accepte que les clés qui ont bien la paire.
-- **Les dates et les nombres suivent `locale`** (`es-ES`, `de-DE`).
+- **Les dates et les nombres suivent `locale`** (`de-DE`).
 
 **Une exception, et une seule** : les phrases de la navigation guidée vivent
 dans `src/navigation/strings.ts` et non ici. C'est le prix de ce qui a été
 demandé pour ce module — pouvoir le retirer en supprimant un dossier — puisqu'une
-clé posée dans `fr.ts` doit l'être aussi dans `es.ts` et `de.ts`. Le patron y est repris à
-l'identique (français de référence, `strings.es.ts` et `strings.de.ts` typés dessus, une traduction
+clé posée dans `fr.ts` doit l'être aussi dans `de.ts`. Le patron y est repris à
+l'identique (français de référence, `strings.de.ts` typé dessus, une traduction
 manquante casse le build) et la langue en vigueur est lue **dans ce magasin-ci**,
 si bien que le guidage suit le réglage des paramètres comme le reste. Ne pas
 généraliser ce découpage : c'est une entorse justifiée par une contrainte
@@ -4300,9 +4303,9 @@ une mesure ; ne pas en défaire une sans la refaire.
   processeur (1,49 → 1,46) ; son effet sur le processeur graphique n'est pas
   mesuré ici. Les deux réglages se lisent dans `navTuning` (`map/navGlide.ts`),
   modifiable à chaud par `window.__myosm.navTuning` en version de diagnostic.
-- **Le rendu en voiture** (alpha.93, `setNavRendering`) : **50 % de la
-  définition toujours** dès qu'on est en navigation voiture (`CAR_PIXEL_SHARE`,
-  valeur demandée par l'utilisateur, à remonter si la carte paraît floue), et
+- **Le rendu en voiture** (alpha.93, `setNavRendering`) : **75 % de la
+  définition** en navigation voiture (`CAR_PIXEL_SHARE`, 50 % dans le projet
+  d'origine : floue), et
   **30 images/s**. Ce fut un réglage le temps de l'alpha.93 ; retiré à la
   demande de l'utilisateur (alpha.94) : pas de choix à faire. À pied, rien ne
   change.

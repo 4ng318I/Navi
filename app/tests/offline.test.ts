@@ -3,7 +3,6 @@ import { areaContains, areaTileCounts, areaTiles, tileBbox, type Area } from "..
 import { cacheKeyFor, isStyleAssetUrl, tileRefFromUrl } from "../src/services/offline/keys";
 import { assetPath, pathOf } from "../src/services/offline/blobStore";
 import { countTiles, formatBytes } from "../src/services/offline/tiles";
-import { setLang } from "../src/i18n";
 
 describe("keys — reconnaître une tuile et la ranger sous une clé stable", () => {
   it("ignore la version datée des tuiles vectorielles", () => {
@@ -103,13 +102,9 @@ describe("imagerie hors ligne : l'IGN seul, donc la France seule", () => {
   });
 });
 
-describe("formatBytes — l'unité suit la langue", () => {
-  it("virgule décimale en espagnol comme en allemand", () => {
+describe("formatBytes — unités allemandes", () => {
+  it("virgule décimale", () => {
     const plain = (text: string) => text.replace(/\s/g, " ");
-    setLang("es");
     expect([2_400_000_000, 57_000_000, 0].map((b) => plain(formatBytes(b)))).toEqual(["2,4 GB", "57 MB", "0 kB"]);
-    setLang("de");
-    expect([2_400_000_000, 57_000_000, 0].map((b) => plain(formatBytes(b)))).toEqual(["2,4 GB", "57 MB", "0 kB"]);
-    setLang("es");
   });
 });

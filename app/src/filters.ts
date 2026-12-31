@@ -509,6 +509,13 @@ const SCISSORS_ICON: IconNode = [
   ["path", { d: "M14.8 14.8 20 20" }],
 ];
 
+export const FUEL_ICON: IconNode = [
+  ["path", { d: "M3 22h12" }],
+  ["path", { d: "M4 9h10" }],
+  ["path", { d: "M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18" }],
+  ["path", { d: "M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.8a2 2 0 0 0-.6-1.4L18 5" }],
+];
+
 /**
  * Valeur de tag → pictogramme, avec le groupe auquel il s'applique : la même
  * valeur peut en théorie venir de deux clés, et une pastille ne change de
@@ -530,6 +537,7 @@ const TYPE_ICON_TABLE: [group: FilterGroupId, values: string[], icon: IconNode][
   ["foodshop", ["spices", "nuts"], NUT_ICON],
   ["sport", ["swimming_pool", "water_park", "swimming"], WAVES_ICON],
   ["shop", ["bicycle"], BIKE_ICON],
+  ["shop", ["fuel"], FUEL_ICON],
   ["home", ["florist"], FLOWER_ICON],
   ["health", ["optician"], GLASSES_ICON],
   ["fashion", ["jewelry"], GEM_ICON],

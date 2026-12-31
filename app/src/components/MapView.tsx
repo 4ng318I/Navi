@@ -44,7 +44,7 @@ import { subscribeCompass } from "../navigation/compass";
 import { useLatest } from "../hooks/useLatest";
 import { applySavedPins, SAVED_PINS_LAYER_ID } from "./map/savedPins";
 import { GEOFILE_TRACE, SAVED_TRACE, runTrace, tracksFeature, useTrace } from "./map/traces";
-import { applyLive, pickLive, useBikesModeEnabled, useFuelLayerOn, useFuelModeEnabled, useLiveLayer, useShowingChargers, type LiveItem } from "../live";
+import { applyLive, pickLive, useBikesModeEnabled, useFuelLayerOn, useFuelModeEnabled, useLiveItems, useLiveLayer, useShowingChargers, type LiveItem } from "../live";
 import { STOP_COLOR, pinElement, waypointPinElement, streetViewElement, dotElement, choiceBubbleElement, incidentElement, navArrowElement } from "./map/markers";
 import { NAV_GLIDE_MIN_MS, NAV_GLIDE_MAX_MS, NAV_GLIDE_JUMP_METERS, NAV_TOUCH_HOLD_MS, NAV_FRAME_SLACK_MS, navTuning, subscribeNavTuning, NAV_CAMERA_EASE_MS, type NavCameraPose, type NavGlide, idleGlide, shortestTurn, lerp, easeInOut, samePose } from "./map/navGlide";
 import { setMapBearing } from "./map/bearing";
@@ -154,6 +154,8 @@ interface MapViewProps {
    * navigation voiture, comme tous les autres calques.
    */
   live: boolean;
+  /** Parmi les catégories, ces types de lieux seulement (`fuel` au volant) ; `null` : tous. */
+  onlyTypes?: readonly string[] | null;
   /** Une station de vélos, une station-service ou une borne a été touchée. */
   onLivePick: (item: LiveItem) => void;
 }
@@ -203,6 +205,7 @@ export const MapView = memo(function MapView({
   navigation,
   onNavigationPan,
   live,
+  onlyTypes = null,
   onLivePick,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -302,8 +305,13 @@ export const MapView = memo(function MapView({
   const chargersShown = useShowingChargers();
   const liveShow = { bikes: live && bikesMode && groups.includes("transport"), fuel: live && fuelMode && fuelLayer };
   // Ce que les repères en direct remplacent parmi les commerces des tuiles.
-  const liveReplaces = liveShow.fuel ? (chargersShown ? "charging_station" : "fuel") : null;
+  // **Seulement quand il y en a** : hors des pays couverts, ou sans réponse, les
+  // stations des tuiles étaient retirées et rien ne prenait leur place.
+  const liveKind = chargersShown ? "charger" : "fuel";
+  const liveHasFuel = useLiveItems().some((item) => item.kind === liveKind);
+  const liveReplaces = liveShow.fuel && liveHasFuel ? (chargersShown ? "charging_station" : "fuel") : null;
   const liveReplacesRef = useLatest(liveReplaces);
+  const onlyTypesRef = useLatest(onlyTypes);
   const liveShowRef = useLatest(liveShow);
   const onLivePickRef = useLatest(onLivePick);
   // Allumer ou couper un mode change les commerces à montrer (voir `refreshPois`).
@@ -501,7 +509,8 @@ export const MapView = memo(function MapView({
     // Les commerces hors tuiles ne se demandent que si l'une de leurs
     // catégories est cochée : en voiture (aucune) ou avec les seuls transports,
     // chaque case traversée partait vers Overpass pour ne rien dessiner.
-    const wantGaps = zoom >= GAP_MIN_ZOOM && groupsRef.current.some((group) => TILE_GAP_GROUPS.has(group));
+    const only = onlyTypesRef.current;
+    const wantGaps = !only && zoom >= GAP_MIN_ZOOM && groupsRef.current.some((group) => TILE_GAP_GROUPS.has(group));
     let places: Place[] = [];
     if (brandQuery) places = brandQuery;
     else if (zoom >= CONFIG.MIN_ZOOM_FOR_POIS) {
@@ -530,6 +539,7 @@ export const MapView = memo(function MapView({
     if (bikesReplaced || replaced) {
       places = places.filter((p) => p.rawType !== replaced && !(bikesReplaced && p.rawType === "bicycle_rental"));
     }
+    if (only) places = places.filter((p) => p.rawType !== undefined && only.includes(p.rawType));
     placesRef.current = places;
     brandDrawnRef.current = !!brandQuery;
     // Les lignes des arrêts ne se demandent que pour une liste qui a changé.
@@ -553,7 +563,7 @@ export const MapView = memo(function MapView({
     // Leur échec, lui, se dit.
     const gapsFailed = wantGaps && gapsRef.current.failed && gapsPending.current === null;
     onPoiStatusRef.current(tilesPending ? "loading" : gapsFailed ? "partial" : "idle");
-  }, [drawPois, refreshStopLines, refreshTransitStops, refreshTileGaps, liveShowRef, liveReplacesRef, groupsRef, onViewportRef, onPoiStatusRef, brandRef]);
+  }, [drawPois, refreshStopLines, refreshTransitStops, refreshTileGaps, liveShowRef, liveReplacesRef, onlyTypesRef, groupsRef, onViewportRef, onPoiStatusRef, brandRef]);
 
   // Les arrêts de Transitous arrivent après coup : la couche se relit alors.
   useEffect(() => {
@@ -931,7 +941,7 @@ export const MapView = memo(function MapView({
   // refaire le tri.
   useEffect(() => {
     refreshPois();
-  }, [groups, refreshPois]);
+  }, [groups, onlyTypes, refreshPois]);
 
   // Entrée dans une recherche d'enseigne, sortie, ou relance sur la vue
   // courante : dans les trois cas on relit la zone.

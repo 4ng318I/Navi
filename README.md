@@ -12,12 +12,14 @@ Licencia: GPL-3.0-or-later, igual que el original (ver [LICENSE](LICENSE)).
 - Un servidor de rutas que no contesta da un aviso a los 20 segundos.
 - El GPS dispone de 45 segundos para encontrar la primera posición.
 - Si TomTom rechaza la clave, la app lo explica en vez de parecer que sigue cargando.
-- Al pulsar «Iniciar», la navegación arranca sola cuando solo hay una ruta posible, y el mapa se acerca
+- Al pulsar «Start», la navegación arranca sola cuando solo hay una ruta posible, y el mapa se acerca
   a la posición enseguida. Con varias rutas, un botón grande abajo sale por la más rápida, y las
   burbujas del mapa siguen ahí para comparar.
 - Las zonas del mapa que no llegan a cargarse se vuelven a pedir solas.
 - La búsqueda avisa cuando no conoce el número de la casa y solo puede llevar a la calle.
-- La app y la voz están solo en español y alemán; el mapa escribe los nombres como en el lugar.
+- La app y la voz están solo en alemán; el mapa escribe los nombres como en el lugar.
+- El mapa oscuro tiene más contraste, y al conducir se mantiene la vista por satélite si la elegiste.
+- Las gasolineras y el tráfico se ven también durante la navegación en coche.
 - Nombre e identificador propios, para instalarse junto a MY OSM.
 - El APK se genera con GitHub Actions. No se publica la imagen Docker.
 
@@ -25,14 +27,14 @@ Licencia: GPL-3.0-or-later, igual que el original (ver [LICENSE](LICENSE)).
 
 Descarga el APK de la última versión en [Releases](https://github.com/4ng318I/Navi/releases) y ábrelo en el móvil.
 
-Para tener tráfico, crea una clave gratuita en [TomTom](https://my.tomtom.com) y pégala en **Menú › API**. Debe poner «active».
+Para tener tráfico, crea una clave gratuita en [TomTom](https://my.tomtom.com) y pégala en **Menü › API**. Debe poner «active».
 
 ## Limitaciones
 
 - Versión alfa, en pruebas.
 - No funciona con Android Auto: se usa en la pantalla del móvil.
 - Los avisos oficiales de tráfico son solo de Francia. En el resto, los datos vienen de TomTom.
-- Interfaz y voz en español y alemán. No hay más idiomas.
+- La app y la voz están solo en alemán.
 
 ## Desarrollo
 

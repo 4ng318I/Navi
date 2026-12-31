@@ -1,6 +1,6 @@
 # Estado de Navi
 
-Actualizar este archivo al terminar cada tarea. Última actualización: 31-12-2026 (0.2.0-alpha.6).
+Actualizar este archivo al terminar cada tarea. Última actualización: 31-12-2026 (0.2.0-alpha.7).
 
 ## Objetivo
 Conducir con avisos de atascos, accidentes, obras y cortes, sin Google. Uso: móvil con GrapheneOS, sin servicios de Google, sobre un soporte. Zona principal: Alemania.
@@ -13,7 +13,7 @@ Conducir con avisos de atascos, accidentes, obras y cortes, sin Google. Uso: mó
 | Repositorio | https://github.com/4ng318I/Navi (rama única `main`) |
 | Original (`upstream`) | https://github.com/Gris-S/my-osm |
 | Descarga del APK (versiones firmadas) | https://github.com/4ng318I/Navi/releases |
-| Clave de TomTom | https://my.tomtom.com → en la app, **Menú › API** |
+| Clave de TomTom | https://my.tomtom.com → en la app, **Menü › API** |
 | Archivo de firma `navi.jks` (tarea 2) | Fuera de la carpeta del proyecto y de GitHub |
 
 **Dentro del proyecto:**
@@ -61,6 +61,11 @@ Conducir con avisos de atascos, accidentes, obras y cortes, sin Google. Uso: mó
   - *Destino.* Si OpenStreetMap no conoce el número de la casa, la búsqueda devolvía la calle sin decirlo, y el destino caía en mitad de ella. Ahora lo avisa en naranja en la lista, en la ficha y en el panel de ruta. La dirección de la ciudad escrita pasa delante de otra igual más cercana. **La posición exacta sigue dependiendo de OpenStreetMap**: el aviso no la mejora. Posible mejora, sin decidir: buscar las direcciones con TomTom (recibiría lo que se escribe).
   - *Idiomas.* Español por defecto y alemán, en pantalla, voz y notificaciones. El francés queda solo como referencia para programar (`fr.ts`), no entra en la app. Los nombres del mapa salen como en el lugar («München», no «Munich»).
 
+- 0.2.0-alpha.7: **el mapa negro al conducir, gasolineras, tráfico y solo alemán.** Pedido tras probar la alpha.6. Sin probar en el móvil.
+  - *Mapa negro.* La alpha.6 no lo arregló: la causa principal no era la carga. Al empezar la ruta, la app cambiaba la vista por satélite por el plano oscuro, que casi no tenía contraste, y se acercaba el doble de lo previsto (cuenta hecha con otro tamaño de imagen de mapa), con la imagen a la mitad de nitidez. Ahora se mantiene la vista elegida (el satélite lleva calles y nombres encima), el plano oscuro tiene calles claras, el zoom muestra más camino y la imagen es más nítida. Comparado en el navegador con el mapa real de Augsburg y Kissing.
+  - *Gasolineras y tráfico.* La app los ocultaba a propósito al conducir. Ahora se ven. Las gasolineras salen siempre; los precios, si están activados en «Modi» (comprobado: hay precios para Alemania). El color del tráfico sale si la capa está encendida y hay clave de TomTom; **no comprobado, porque hace falta una clave**. Si TomTom lo rechaza, ahora lo dice.
+  - *Idioma.* Solo alemán, sin selector.
+
 ## Pendiente, por orden
 
 ### 1. El mapa no se acerca al empezar a conducir — hecho en 0.2.0-alpha.4
@@ -73,7 +78,7 @@ Conducir con avisos de atascos, accidentes, obras y cortes, sin Google. Uso: mó
 **Hecho:**
 
 - **Con una sola ruta, Start arranca directo.** El arranque sale del `.then()` del cálculo de propuestas, en cuanto se sabe que solo hay una (`useCarNavigation.ts`). No se confunde con la etiqueta «sin peaje»: `proposals.ts` solo devuelve una propuesta cuando el trayecto **más rápido** no cruza ningún peaje (no hay otro camino que ofrecer) o cuando no hay clave de TomTom. Los tres casos están en `app/tests/carStart.test.ts`.
-- **Con varias rutas, un botón grande abajo** («Ir por la más rápida», `RouteChoice.tsx`): sale por la más rápida y dice su duración y su peaje. Las burbujas del mapa siguen ahí: comparar es posible, ya no obligatorio.
+- **Con varias rutas, un botón grande abajo** («Schnellste Route nehmen», `RouteChoice.tsx`): sale por la más rápida y dice su duración y su peaje. Las burbujas del mapa siguen ahí: comparar es posible, ya no obligatorio.
 - **Mientras el GPS da la primera posición, el mapa se centra en la última conocida**, con el zoom de conducción (`drivingCenter` en `carCamera.ts`; `App.tsx` pasa `geolocation.position` al hook). Sin flecha en ese momento: un marcador sobre una posición caducada engaña más de lo que ayuda.
 - El seguimiento con zoom de conducción y la vuelta sola tras mover el mapa con el dedo no se han tocado: ya funcionaban (`RECENTER_AFTER_MS`, 5 s).
 
@@ -88,38 +93,40 @@ La primera versión con ella es la [v0.2.0-alpha.5](https://github.com/4ng318I/N
 Fuente: Autobahn GmbH, `https://verkehr.autobahn.de/o/autobahn`, gratis y sin clave (`roadworks`, `warning`, `closure`). Cubre solo autopistas.
 **Por comprobar:** formato actual, acceso desde la app (CORS) y condiciones de uso. Puntos de partida: `app/src/services/traffic.ts`, `useRouteEvents` y la lista de sitios permitidos en `app/src/security.ts`.
 
-### 4. Español — hecho en 0.2.0-alpha.6
-Español y alemán, voz incluida; inglés y francés, fuera.
+### 4. Idioma — hecho en 0.2.0-alpha.7
+Solo alemán, voz incluida. El español se probó en la alpha.6 y se quitó a petición del usuario.
 
 ### 5. Comprobaciones
 - ¿Cambia de ruta sola cuando aparece un corte?
 - Avisos de radar: en Alemania está prohibido usarlos al conducir. Comprobar si muestran algo allí y dejarlos desactivados.
 - Icono propio, para distinguirla de MY OSM.
 
-## Qué probar en el móvil (0.2.0-alpha.6)
+## Qué probar en el móvil (0.2.0-alpha.7)
 
-### Mapa, destino e idiomas
+### Mapa al conducir, gasolineras, tráfico e idioma
 
-1. **Idioma.** Al abrir, todo en español. En **Menú › Ajustes › Idioma** solo hay Sistema, Español y Deutsch.
-2. **Voz.** **Menú › Ajustes › Navegación › Voz de los avisos**: pulsa el altavoz junto a una voz. Si no sale ninguna en español, «Descargar voces» (depende del motor de voz del móvil).
-3. **Zonas negras.** Con datos móviles, mueve el mapa por una zona nueva, pon el modo avión unos segundos, muévelo otra vez y quita el modo avión: los trozos oscuros deben rellenarse solos en menos de medio minuto, sin tocar nada.
-4. **Destino.** Busca una dirección que antes caía mal. Si sale en naranja «Sin el número…», OpenStreetMap no conoce esa casa. Si no sale el aviso y aun así cae mal, anota la dirección.
+1. **Mapa.** Pon un destino y pulsa **Start** con la vista por satélite: deben seguir viéndose casas y árboles, con las calles encima. Repite con el plano normal: calles claras sobre fondo gris azulado, nunca negro.
+2. **Gasolineras.** Al conducir cerca de una debe salir su icono. Con «Modi» › combustible activado, sale el precio.
+3. **Tráfico.** Con la capa «Verkehr» encendida y la clave puesta, las calles deben tener color. Si sale un aviso rojo de TomTom, anotar el número.
+4. **Idioma.** Todo en alemán; en «Einstellungen» ya no hay selector de idioma.
+5. **Zonas sin cargar.** Modo avión unos segundos, mover el mapa y quitarlo: lo que falte debe rellenarse solo en menos de medio minuto.
+6. **Destino.** Si sale en naranja «Ohne Hausnummer…», OpenStreetMap no conoce esa casa.
 
 ### Tarea 1 — el mapa se acerca al empezar a conducir
 
 **Sigue sin probarse en el móvil.** Lo que solo se ve conduciendo:
 
-1. **Ruta corta sin autopista de peaje** (lo más habitual). Pon destino, pulsa **Iniciar**: la app no debe enseñar la barra de elección; el mapa se acerca solo a tu posición, en vista de conducción, y aparece la flecha. **Ningún gesto de zoom, ningún toque en el mapa.**
-2. **Ruta larga con peaje** (por ejemplo cruzando Alemania por una autopista francesa de peaje, o cualquier trayecto donde salgan varias burbujas). Abajo debe salir un **botón azul grande** con «Ir por la más rápida» y, debajo, la duración y el peaje. Al pulsarlo arranca la navegación y el mapa se acerca. Las burbujas de las rutas siguen en el mapa: tocarlas dos veces también arranca, como antes.
+1. **Ruta corta sin autopista de peaje** (lo más habitual). Pon destino, pulsa **Start**: la app no debe enseñar la barra de elección; el mapa se acerca solo a tu posición, en vista de conducción, y aparece la flecha. **Ningún gesto de zoom, ningún toque en el mapa.**
+2. **Ruta larga con peaje** (por ejemplo cruzando Alemania por una autopista francesa de peaje, o cualquier trayecto donde salgan varias burbujas). Abajo debe salir un **botón azul grande** con «Schnellste Route nehmen» y, debajo, la duración y el peaje. Al pulsarlo arranca la navegación y el mapa se acerca. Las burbujas de las rutas siguen en el mapa: tocarlas dos veces también arranca, como antes.
 3. **Primer arranque con el GPS frío.** Pulsa Start nada más abrir la app: el mapa debe acercarse a la última posición conocida enseguida (sin flecha todavía) y la flecha aparece cuando el GPS responde.
 4. **Mover el mapa con el dedo mientras conduces**: a los 5 segundos sin tocar debe volver solo a la posición.
 
 ### Aviso de tráfico (0.2.0-alpha.5)
 
-1. **Sin clave de TomTom** (quítala en **Menú › API**, o usa un móvil donde no la hayas puesto). Pon destino y pulsa **Iniciar**: la navegación arranca directa y, **bajo la maniobra**, debe verse en naranja con un triángulo «Sin tráfico en directo: ni atascos ni cortes». No debe tapar la maniobra ni irse solo: tiene que seguir ahí al cabo de varios minutos y después de un recálculo.
+1. **Sin clave de TomTom** (quítala en **Menü › API**, o usa un móvil donde no la hayas puesto). Pon destino y pulsa **Start**: la navegación arranca directa y, **bajo la maniobra**, debe verse en naranja con un triángulo «Kein Live-Verkehr: ohne Staus und Sperrungen». No debe tapar la maniobra ni irse solo: tiene que seguir ahí al cabo de varios minutos y después de un recálculo.
 2. **Al llegar al destino**, el aviso desaparece y el bandeau solo dice que has llegado.
 3. **Con clave correcta**, al empezar **no** debe haber ningún aviso.
-4. **Con clave y sin red** (modo avión a los pocos minutos de salir, o datos cortados): pasados **10 minutos** debe aparecer «Tráfico sin actualizar desde hace 10 min», y el número sube cada minuto. Al recuperar la red, en menos de tres minutos (la reevaluación es cada 3) el aviso debe desaparecer solo. Es el punto más largo de probar y el único que no se ha podido ver fuera del móvil.
+4. **Con clave y sin red** (modo avión a los pocos minutos de salir, o datos cortados): pasados **10 minutos** debe aparecer «Verkehr seit 10 min nicht aktualisiert», y el número sube cada minuto. Al recuperar la red, en menos de tres minutos (la reevaluación es cada 3) el aviso debe desaparecer solo. Es el punto más largo de probar y el único que no se ha podido ver fuera del móvil.
 
 ## Decisiones tomadas
 - **Sin Android Auto.** Habría que rehacer la navegación en código nativo y Android Auto bloquea las apps de navegación que no vienen de Google Play.

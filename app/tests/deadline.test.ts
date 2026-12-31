@@ -41,14 +41,14 @@ describe("un service muet ne bloque plus le calcul", () => {
     it(`${name} : serveur muet`, async () => {
       vi.stubGlobal("navigator", { onLine: true });
       vi.stubGlobal("fetch", vi.fn(never));
-      const result = expect(run()).rejects.toThrow(/no responde/);
+      const result = expect(run()).rejects.toThrow(/antwortet nicht/);
       await vi.advanceTimersByTimeAsync(CONFIG.ROUTE_TIMEOUT_MS);
       await result;
     });
     it(`${name} : muet après les en-têtes`, async () => {
       vi.stubGlobal("navigator", { onLine: true });
       vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, json: never })));
-      const result = expect(run()).rejects.toThrow(/no responde/);
+      const result = expect(run()).rejects.toThrow(/antwortet nicht/);
       await vi.advanceTimersByTimeAsync(CONFIG.ROUTE_TIMEOUT_MS);
       await result;
     });

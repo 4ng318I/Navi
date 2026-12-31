@@ -150,7 +150,7 @@ export const de: Dict = {
   "settings.theme.hintSystem": "Kein Lichtsensor vorhanden: Die App folgt dem Design des Geräts.",
   "settings.language": "Sprache",
   "settings.language.system": "System",
-  "settings.language.hint": "Die App folgt der Sprache Ihres Geräts: Deutsch, wenn es auf Deutsch steht, sonst Spanisch.",
+  "settings.language.hint": "Die App folgt der Sprache Ihres Geräts: Deutsch.",
 
   "firstRun.title": "Willkommen bei Navi",
   "firstRun.lead": "Zwei Dinge, die vor dem Start eine Minute wert sind.",
@@ -736,6 +736,7 @@ export const de: Dict = {
   "traffic.until": "Voraussichtliches Ende: {when}",
   "traffic.attribution": "Verkehr: Bison Futé / DIR",
   "traffic.flowAttribution": "Verkehrsfluss: TomTom",
+  "traffic.flowRefused": "TomTom verweigert die Verkehrskarte mit Ihrem Schlüssel ({status}).",
 
   "settings.osmContrib": "Zu OpenStreetMap beitragen",
   "settings.osmContrib.hint": "Bei einem im Web gefundenen Ort bietet eine Schaltfläche „OSM“ an, ihn in die Karte einzutragen, damit andere ihn direkt finden. Ausgeschaltet wird nichts geladen.",

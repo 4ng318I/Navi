@@ -2,7 +2,7 @@ import { UpdateCheck } from "./AppUpdates";
 import { lazy, Suspense, useEffect, useRef, useState, memo } from "react";
 import { Coffee, Download, FolderOpen, History, KeyRound, MapPinPlus, Menu, Moon, RefreshCw, Scale, Settings, Sun, SunMoon, ToggleRight, TrainFront, X } from "lucide-react";
 import type { AutoSource, Theme } from "../hooks/useTheme";
-import { useI18n, useLangSetting, type Lang, type TranslationKey } from "../i18n";
+import { useI18n, type TranslationKey } from "../i18n";
 import type { LonLat } from "../types";
 import { CONFIG } from "../config";
 import { GEO_FILE_ACCEPT } from "../services/geoFile";
@@ -47,17 +47,6 @@ const THEMES: { id: Theme | "auto"; label: TranslationKey; icon: typeof Sun }[] 
   { id: "auto", label: "settings.theme.auto", icon: SunMoon },
   { id: "light", label: "settings.theme.light", icon: Sun },
   { id: "dark", label: "settings.theme.dark", icon: Moon },
-];
-
-/**
- * Choix de la langue, sur le même modèle. Les noms de langues restent dans
- * leur propre langue — « Deutsch » ne se traduit pas pour qui cherche à
- * quitter une interface qu'il ne lit pas.
- */
-const LANGS: { id: Lang | "system"; label: TranslationKey | string }[] = [
-  { id: "system", label: "settings.language.system" },
-  { id: "es", label: "Español" },
-  { id: "de", label: "Deutsch" },
 ];
 
 interface AppMenuProps {
@@ -128,7 +117,6 @@ function renderCredit(html: string): React.ReactNode[] {
 // relevé GPS d'une navigation, et ce composant n'a alors rien de neuf à montrer.
 export const AppMenu = memo(function AppMenu({ theme, center, credits, auto, autoSource, onThemeChange, onAutoTheme, onOpenFile, openApiSignal, pairing = null }: AppMenuProps) {
   const { t } = useI18n();
-  const language = useLangSetting();
   const [menuOpen, setMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [stationsFirst, setStationsFirst] = useState(stationsFirstEnabled);
@@ -476,28 +464,6 @@ export const AppMenu = memo(function AppMenu({ theme, center, credits, auto, aut
                   {t(autoSource === "sensor" ? "settings.theme.hintSensor" : "settings.theme.hintSystem")}
                 </p>
               )}
-            </div>
-
-            <div className="settings-field">
-              <span className="settings-field-label">{t("settings.language")}</span>
-              <div className="segmented" role="radiogroup" aria-label={t("settings.language")}>
-                {LANGS.map(({ id, label }) => {
-                  const active = (language.followSystem ? "system" : language.lang) === id;
-                  return (
-                    <button
-                      key={id}
-                      className={`segmented-option ${active ? "is-active" : ""}`}
-                      onClick={() => (id === "system" ? language.followSystemLang() : language.setLang(id))}
-                      role="radio"
-                      aria-checked={active}
-                      lang={id === "system" ? undefined : id}
-                    >
-                      {id === "system" ? t(label as TranslationKey) : label}
-                    </button>
-                  );
-                })}
-              </div>
-              {language.followSystem && <p className="settings-hint">{t("settings.language.hint")}</p>}
             </div>
 
             {/* Refonte de la recherche (demande explicite) : réglable, actif par

@@ -16,7 +16,7 @@ Object.defineProperty(globalThis, "localStorage", {
 });
 g.window ??= globalThis;
 g.document ??= {
-  documentElement: { lang: "es" },
+  documentElement: { lang: "de" },
   addEventListener: () => {},
   visibilityState: "visible",
 };

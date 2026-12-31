@@ -7,7 +7,14 @@
 /** La carte reste vue de dessus, pour les raisons dites dans `useNavigation`. */
 export const NAV_PITCH = 0;
 
-export const GROUND_RESOLUTION = 156543.03392;
+/**
+ * Mètres par pixel au zoom 0, à l'équateur, **pour les tuiles de 512 pixels de
+ * MapLibre**. C'était la valeur des tuiles de 256 (156 543) : tout le cadrage
+ * était un cran de zoom trop serré — la manœuvre calculée pour tenir dans
+ * l'écran tombait au ras du haut, sous le bandeau, et la vue ne montrait plus
+ * que cent mètres de rue (signalé le 31 décembre 2026).
+ */
+export const GROUND_RESOLUTION = 78271.51696;
 
 /**
  * Bornes du cadrage, plus larges qu'à pied (15,5 – 18,5).
@@ -18,9 +25,9 @@ export const GROUND_RESOLUTION = 156543.03392;
  * Le plafond reste haut pour les carrefours de ville, où l'on tourne dans une
  * rue et non dans une bretelle.
  */
-export const ZOOM_MIN = 12.5;
-export const ZOOM_MAX = 17.5;
-export const ZOOM_DEFAULT = 16;
+export const ZOOM_MIN = 12;
+export const ZOOM_MAX = 16.5;
+export const ZOOM_DEFAULT = 15.5;
 
 /** Où le conducteur se tient dans la hauteur de l'écran. */
 export const DRIVER_AT = 0.72;

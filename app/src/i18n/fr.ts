@@ -809,6 +809,7 @@ export const fr = {
   "traffic.until": "Fin prévue : {when}",
   "traffic.attribution": "Trafic : Bison Futé / DIR",
   "traffic.flowAttribution": "Débit : TomTom",
+  "traffic.flowRefused": "TomTom refuse la carte du trafic avec votre clé ({status}).",
 
   // Contribuer à OpenStreetMap (« + OSM », services/osmEdit.ts)
   "settings.osmContrib": "Contribuer à OpenStreetMap",

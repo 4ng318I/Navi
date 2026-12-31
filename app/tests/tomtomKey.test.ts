@@ -7,7 +7,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-for (const [status, text] of [[401, /401.*Menú › API/], [403, /403/], [503, /503/]] as const) {
+for (const [status, text] of [[401, /401.*Menü › API/], [403, /403/], [503, /503/]] as const) {
   it(`TomTom ${status} : le message dit quoi faire`, async () => {
     vi.spyOn(CONFIG, "TOMTOM_KEY", "get").mockReturnValue("x");
     vi.stubGlobal("navigator", { onLine: true });
