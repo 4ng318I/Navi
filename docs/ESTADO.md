@@ -1,6 +1,6 @@
 # Estado de Navi
 
-Actualizar este archivo al terminar cada tarea. Última actualización: 31-12-2026 (0.2.0-alpha.4).
+Actualizar este archivo al terminar cada tarea. Última actualización: 31-12-2026 (0.2.0-alpha.5).
 
 ## Objetivo
 Conducir con avisos de atascos, accidentes, obras y cortes, sin Google. Uso: móvil con GrapheneOS, sin servicios de Google, sobre un soporte. Zona principal: Alemania.
@@ -37,6 +37,8 @@ Conducir con avisos de atascos, accidentes, obras y cortes, sin Google. Uso: mó
 
 **No trabajar dentro de Proton Drive ni OneDrive:** la sincronización puede dañar el repositorio.
 
+**Si `npm --prefix app test` falla de golpe en todos los archivos** con `Cannot read properties of undefined (reading 'config')`, no es el código: es la caché de dependencias de vite, que se rehace cuando cambia `package.json` o aparece un `import` nuevo, y los 58 procesos en paralelo se pisan al reconstruirla. Lanza una sola prueba (`npx vitest run tests/areaInfo.test.ts`) para rehacerla y repite la batería completa.
+
 ## Comprobado en el móvil (versión 0.2.0-alpha.1)
 - ✅ Se instala junto a MY OSM.
 - ✅ Encuentra la ubicación.
@@ -50,6 +52,11 @@ Conducir con avisos de atascos, accidentes, obras y cortes, sin Google. Uso: mó
 - 0.2.0-alpha.2: mensajes claros para los errores 401 y 403 de TomTom, y sin rueda girando cuando hay un error. Sin probar en el móvil.
 - 0.2.0-alpha.3: `npm audit fix` en `app/`. Quedan 4 avisos moderados, solo de herramientas de desarrollo (`glob` y `minimatch`, a través de `workbox-build` y `vite-plugin-pwa`): arreglarlos exige bajar `vite-plugin-pwa` a 1.1.0, un cambio incompatible. `npm audit --omit=dev` sigue en 0, así que nada de eso entra en el APK.
 - 0.2.0-alpha.4: el mapa se acerca al empezar a conducir (tarea 1). Sin probar en el móvil.
+- 0.2.0-alpha.5: **aviso cuando la ruta no tiene tráfico en vivo.** Dos agujeros, los dos tapados:
+  - *Sin clave de TomTom*, la ruta se calcula con OSRM (`route.live === false`), que no sabe nada de atascos ni cortes. El aviso vivía en la pantalla de elección (`car.noKeyHint`), pero sin clave solo hay una ruta y desde la alpha.4 esa pantalla ya no aparece: el aviso no se podía leer. Ahora está en el bandeau de guiado, fijo todo el trayecto.
+  - *Con clave*, si la reevaluación periódica falla (red, cuota, 429) solo se anotaba `car.reevaluate.error`. Pasados **10 minutos** sin datos válidos, el bandeau dice «Tráfico sin actualizar desde hace X min». Cuentan como válidos el cálculo de una ruta con tráfico y cada reevaluación correcta; un fallo no cuenta. El aviso aparece **aunque no llegue una posición nueva** (temporizador propio, `trafficCheckDelay`) y desaparece en cuanto el tráfico vuelve.
+  - La decisión es una función pura, `app/src/navigation/car/trafficHealth.ts`. Pruebas en `app/tests/carTrafficWarning.test.ts`, que **renderiza el panel de verdad** (`react-dom/server`): si se quita el aviso del panel, la prueba falla.
+  - Comprobado en el navegador, a tamaño de móvil (412 × 915) y sin clave: la navegación arranca directa, no aparece la barra de elección y el aviso se lee en naranja bajo la maniobra, también con la simulación de conducción en marcha. El caso «sin actualizar» no se ha podido ver así: sin clave nunca hay tráfico que caduque.
 
 ## Pendiente, por orden
 
@@ -73,7 +80,7 @@ Conducir con avisos de atascos, accidentes, obras y cortes, sin Google. Uso: mó
 Sin ella, cada versión obliga a desinstalar y se pierden la clave y los ajustes. El flujo ya está preparado. La clave la crea el usuario en su ordenador, fuera de la carpeta del proyecto (necesita un JDK):
 
 ```powershell
-keytool -genkeypair -v -keystore navi.jks -alias navi -keyalg RSA -keysize 4096 -validity 10000
+keytool -genkeypair -v -keystore navi.jks -alias navi -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Navi"
 [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\navi.jks")) | Set-Clipboard
 ```
 
@@ -93,14 +100,23 @@ Añadirlo en `app/src/i18n/` y `app/src/navigation/strings.ts`, incluida la voz.
 - Avisos de radar: en Alemania está prohibido usarlos al conducir. Comprobar si muestran algo allí y dejarlos desactivados.
 - Icono propio, para distinguirla de MY OSM.
 
-## Qué probar en el móvil (0.2.0-alpha.4)
+## Qué probar en el móvil (0.2.0-alpha.5)
 
-Tarea 1, lo que solo se ve conduciendo:
+### Tarea 1 — el mapa se acerca al empezar a conducir
+
+**Sigue sin probarse en el móvil.** Lo que solo se ve conduciendo:
 
 1. **Ruta corta sin autopista de peaje** (lo más habitual). Pon destino, pulsa **Start**: la app no debe enseñar la barra de elección; el mapa se acerca solo a tu posición, en vista de conducción, y aparece la flecha. **Ningún gesto de zoom, ningún toque en el mapa.**
 2. **Ruta larga con peaje** (por ejemplo cruzando Alemania por una autopista francesa de peaje, o cualquier trayecto donde salgan varias burbujas). Abajo debe salir un **botón azul grande** con «Go the fastest way» y, debajo, la duración y el peaje. Al pulsarlo arranca la navegación y el mapa se acerca. Las burbujas de las rutas siguen en el mapa: tocarlas dos veces también arranca, como antes.
 3. **Primer arranque con el GPS frío.** Pulsa Start nada más abrir la app: el mapa debe acercarse a la última posición conocida enseguida (sin flecha todavía) y la flecha aparece cuando el GPS responde.
 4. **Mover el mapa con el dedo mientras conduces**: a los 5 segundos sin tocar debe volver solo a la posición.
+
+### Aviso de tráfico (0.2.0-alpha.5)
+
+1. **Sin clave de TomTom** (quítala en **Menu › API**, o usa un móvil donde no la hayas puesto). Pon destino y pulsa **Start**: la navegación arranca directa y, **bajo la maniobra**, debe verse en naranja con un triángulo «Sans trafic en direct : ni bouchons ni coupures» (en inglés, «No live traffic: jams and closures ignored»). No debe tapar la maniobra ni irse solo: tiene que seguir ahí al cabo de varios minutos y después de un recálculo.
+2. **Al llegar al destino**, el aviso desaparece y el bandeau solo dice que has llegado.
+3. **Con clave correcta**, al empezar **no** debe haber ningún aviso.
+4. **Con clave y sin red** (modo avión a los pocos minutos de salir, o datos cortados): pasados **10 minutos** debe aparecer «Trafic non rafraîchi depuis 10 min», y el número sube cada minuto. Al recuperar la red, en menos de tres minutos (la reevaluación es cada 3) el aviso debe desaparecer solo. Es el punto más largo de probar y el único que no se ha podido ver fuera del móvil.
 
 ## Decisiones tomadas
 - **Sin Android Auto.** Habría que rehacer la navegación en código nativo y Android Auto bloquea las apps de navegación que no vienen de Google Play.

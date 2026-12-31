@@ -1,4 +1,4 @@
-import { BellRing, Camera, Crosshair, LoaderCircle, Play, Square, Volume2, VolumeX, X } from "lucide-react";
+import { BellRing, Camera, Crosshair, LoaderCircle, Play, Square, TriangleAlert, Volume2, VolumeX, X } from "lucide-react";
 import { formatDistance } from "../../utils/format";
 import { useNavDockRef } from "../dockClearance";
 import { MusicCard } from "../music/MusicCard";
@@ -16,6 +16,7 @@ import { lanesAt, type LaneAdvice } from "./carRoute";
 import { gaugeView, type GaugeView } from "./carTraffic";
 import { RouteChoice } from "./RouteChoice";
 import { cycleVoiceMode, useVoiceAvailable, useVoiceMode } from "../voice";
+import type { TrafficWarning } from "./trafficHealth";
 import type { CarNavSession, RadarAlert, SpeedState } from "./useCarNavigation";
 
 // ---------------------------------------------------------------------------
@@ -135,6 +136,17 @@ export function CarNavigationPanel({ session }: { session: CarNavSession }) {
             })}
           </p>
         )}
+        {/* **Ce que vaut le trafic, dit en permanence tant qu'il ne vaut rien.**
+            Ce n'est pas une nouvelle qui passe comme la ligne ci-dessus : c'est
+            un état du guidage, et il reste à l'écran tant qu'il dure — y
+            compris après un recalcul, qui peut très bien rendre un parcours
+            sans trafic là où le précédent en avait.
+
+            Il est **sous** la manœuvre, comme toutes les notes du bandeau :
+            rien ne la recouvre, le bandeau s'allonge d'une ligne. Arrivé, la
+            note disparaît (`trafficWarning` rend alors `none`). */}
+        <TrafficNote warning={session.trafficWarning} />
+
         {session.rerouting && <p className="nav-banner-note">{nav("car.rerouting")}</p>}
         {!session.rerouting && progress && isOffRoute(progress) && !arrived && (
           <p className="nav-banner-note">{nav("car.offRoute")}</p>
@@ -211,6 +223,25 @@ export function CarNavigationPanel({ session }: { session: CarNavSession }) {
         </div>
       </div>
     </>
+  );
+}
+
+/**
+ * L'avertissement sur le trafic : « pas de trafic en direct », ou « trafic non
+ * rafraîchi depuis N min ».
+ *
+ * Deux phrases courtes, lisibles d'un coup d'œil au volant, et un triangle qui
+ * se reconnaît sans être lu. La décision est ailleurs (`trafficHealth.ts`,
+ * pure et testée) : ce composant ne fait que l'écrire.
+ */
+function TrafficNote({ warning }: { warning: TrafficWarning }) {
+  const { nav } = useNav();
+  if (warning.kind === "none") return null;
+  return (
+    <p className="nav-banner-note is-no-traffic" role="status">
+      <TriangleAlert size={15} aria-hidden="true" />
+      {warning.kind === "noLive" ? nav("car.noLiveTraffic") : nav("car.trafficStale", { minutes: warning.minutes })}
+    </p>
   );
 }
 

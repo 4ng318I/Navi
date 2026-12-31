@@ -337,10 +337,15 @@ const fr = {
   // proposition. Sans lui, la durée de TomTom paraissait fausse à côté de celle
   // d'OSRM, qui ignore le trafic.
   "car.trafficDelay": "+{minutes} min de trafic",
-  "car.noKeyHint":
-    "Sans clé TomTom, l'itinéraire est calculé sans la circulation et les péages ne sont ni évités ni chiffrés.",
 
   // Bandeau de manœuvre
+  //
+  // Les deux avertissements sur le trafic restent affichés tout le trajet
+  // (`trafficHealth.ts`) : ce sont des états, pas des nouvelles. Phrases
+  // **courtes** — elles se lisent au volant, d'un coup d'œil, et une ligne de
+  // plus dans le bandeau pousse la manœuvre vers le bas.
+  "car.noLiveTraffic": "Sans trafic en direct : ni bouchons ni coupures",
+  "car.trafficStale": "Trafic non rafraîchi depuis {minutes} min",
   "car.then": "puis",
   "car.lanes": "Voies à emprunter",
   "car.computing": "Calcul de l'itinéraire…",
@@ -710,9 +715,9 @@ const en: NavDict = {
   "car.tollUnpriced": "Toll, price not published",
   "car.tollAtLeast": "at least {price}",
   "car.trafficDelay": "+{minutes} min traffic",
-  "car.noKeyHint":
-    "Without a TomTom key the route ignores live traffic, and tolls are neither avoided nor priced.",
 
+  "car.noLiveTraffic": "No live traffic: jams and closures ignored",
+  "car.trafficStale": "Traffic not updated for {minutes} min",
   "car.then": "then",
   "car.lanes": "Lanes to use",
   "car.computing": "Calculating the route…",

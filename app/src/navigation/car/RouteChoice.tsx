@@ -57,12 +57,13 @@ export function RouteChoice({ session }: { session: CarNavSession }) {
           {count > 0 && nav(count > 1 ? "car.pickOnMap" : "car.pickOnMapSingle")}
         </span>
 
-        {/* Sans clé TomTom, OSRM rend un seul trajet et ne sait rien ni du trafic
-            ni des péages. Le dire vaut mieux que de laisser croire qu'il n'existe
-            qu'un chemin. */}
-        {count === 1 && session.proposals?.[0].route.live === false && (
-          <span className="car-choice-hint">{nav("car.noKeyHint")}</span>
-        )}
+        {/* **L'avertissement « sans clé TomTom » a quitté cet écran.** Il ne
+            s'affichait qu'à une seule proposition sans trafic — or sans clé il
+            n'y en a jamais plus d'une, et depuis le départ direct à une seule
+            proposition cet écran ne paraît plus dans ce cas : l'avertissement
+            ne pouvait littéralement plus être lu. Il est désormais dans le
+            bandeau de guidage, où il reste tout le trajet (`trafficHealth.ts`
+            et `TrafficNote` dans `CarNavigationPanel`). */}
 
         <button className="car-choice-cancel" onClick={session.stop}>
           <X size={15} />

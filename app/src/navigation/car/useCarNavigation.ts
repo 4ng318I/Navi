@@ -26,6 +26,7 @@ import { createRoutePreloader, type RoutePreloader } from "./routeTiles";
 import { playRadarChime, radarAhead, radarsAlong, releaseRadarSound, type RouteRadar } from "./radars";
 import { ARROW_BACKTRACK_METERS, CAMERA_DEAD_ZONE, NAV_PITCH, ZOOM_DEFAULT, drivingCenter, paddingTop, zoomFor } from "./carCamera";
 import { choiceDetail, durationLabel, withMargin } from "./carLabels";
+import { trafficCheckDelay, trafficWarning, type TrafficWarning } from "./trafficHealth";
 import { HEADING_MAX_AGE_MS, HEADING_MIN_SPEED, useTravelHeading } from "./useTravelHeading";
 import { useSpeedState, type SpeedState } from "./useSpeedState";
 import { useLatest } from "../../hooks/useLatest";
@@ -158,6 +159,14 @@ export interface CarNavSession {
   follow: boolean;
   /** Les ralentissements du parcours suivi, en mètres depuis son départ (`TrafficGauge`). */
   trafficSpans: TrafficSpan[];
+  /**
+   * Ce qu'il faut dire du trafic : rien, « pas de trafic en direct », ou
+   * « trafic non rafraîchi depuis N minutes » (`trafficHealth.ts`).
+   *
+   * Le panneau l'affiche **en permanence** tant qu'il vaut autre chose que
+   * `none` : ce n'est pas une nouvelle qui passe, c'est un état du guidage.
+   */
+  trafficWarning: TrafficWarning;
   destinationName: string | null;
   mapRoute: RouteResult | null;
   map: NavMapState | null;
@@ -239,6 +248,23 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
   const [active, setActive] = useState(false);
   const [status, setStatus] = useState<CarNavStatus>("idle");
   const [proposals, setProposals] = useState<CarProposal[] | null>(null);
+  /**
+   * Quand le trafic a été connu pour la dernière fois (`trafficHealth.ts`).
+   *
+   * Écrit par le calcul d'un parcours avec trafic et par chaque réévaluation
+   * réussie ; **jamais par un échec**, qui est tout ce qu'il y a à surveiller.
+   */
+  const [lastTrafficAt, setLastTrafficAt] = useState<number | null>(null);
+  /**
+   * L'instant du dernier examen du trafic, écrit par le minuteur ci-dessous.
+   *
+   * C'est **cette** valeur qui sert d'horloge à l'avertissement, et non
+   * `Date.now()` lu pendant le rendu : même règle que l'heure d'arrivée, qui se
+   * calcule depuis l'horodatage du relevé et jamais depuis l'horloge du moment.
+   * Zéro tant que rien n'a été examiné — un trafic plus récent que l'examen
+   * donne une durée négative, donc « rien à dire », ce qui est juste.
+   */
+  const [trafficCheckedAt, setTrafficCheckedAt] = useState(0);
   const [proposalsAt, setProposalsAt] = useState<number | null>(null);
   const [chosen, setChosen] = useState<CarProposal | null>(null);
   const [request, setRequest] = useState<Request | null>(null);
@@ -390,6 +416,7 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
     setAlert(null);
     setTrafficGainSeconds(null);
     setEtaDriftSeconds(0);
+    setLastTrafficAt(null);
     setHighlighted(null);
     setFollow(true);
     setSimulating(false);
@@ -521,6 +548,7 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
     setAlert(null);
     setTrafficGainSeconds(null);
     setEtaDriftSeconds(0);
+    setLastTrafficAt(null);
     setSimulating(false);
     releaseRadarSound();
   }, []);
@@ -553,6 +581,12 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
         setProgress(null);
         setStatus("running");
         setError(null);
+        // Le trafic vient d'être mesuré — ou le parcours n'en a pas du tout, et
+        // c'est l'autre cas de `trafficWarning`. Un recalcul qui rend un
+        // parcours sans trafic doit donc **remettre l'horodatage à zéro** :
+        // sinon celui du parcours précédent, avec trafic, continuerait de
+        // passer pour frais.
+        setLastTrafficAt(next.live ? Date.now() : null);
         // La durée du nouveau trajet vient d'être calculée : elle est à jour,
         // et la dérive accumulée sur le précédent n'a plus d'objet.
         setEtaDriftSeconds(0);
@@ -950,6 +984,11 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
 
           const gain = pinned.durationSeconds - candidate.durationSeconds;
           note("car.reevaluate", { gain, adopted: gain >= TRAFFIC_GAIN_SECONDS, traffic: pinned.traffic.length });
+          // Le trafic vient d'être relu : c'est **ici** et au calcul d'un
+          // parcours, et nulle part ailleurs, que l'horodatage se met à jour.
+          // Un échec passe par le `.catch` et ne touche à rien — c'est ce qui
+          // fait que l'avertissement finit par apparaître.
+          setLastTrafficAt(Date.now());
           if (gain >= TRAFFIC_GAIN_SECONDS) {
             targetsRef.current = targets;
             setRoute(candidate);
@@ -995,6 +1034,39 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
       controller.abort();
     };
   }, [active, status, travelHeading, progressRef, reroutingRef, routeRef, fixRef]);
+
+  /**
+   * Le minuteur de l'avertissement « trafic non rafraîchi ».
+   *
+   * **Il ne dépend d'aucun relevé** : c'est tout le point. Le reste de l'écran
+   * est mû par les positions qui arrivent, et ne saurait donc pas remarquer
+   * qu'un trafic a cessé d'arriver. Un minuteur unique, réarmé à chaque
+   * réévaluation réussie — donc, en marche normale, jamais déclenché — et
+   * ensuite à chaque minute tant que le trafic reste périmé, puisque le nombre
+   * de minutes affiché change (`trafficCheckDelay`, pure et testée).
+   */
+  useEffect(() => {
+    if (!active || status !== "running" || route?.live !== true || lastTrafficAt === null) return;
+    const timer = window.setTimeout(
+      () => setTrafficCheckedAt(Date.now()),
+      trafficCheckDelay(lastTrafficAt, Date.now())
+    );
+    return () => window.clearTimeout(timer);
+    // `trafficCheckedAt` est une dépendance à dessein : chaque battement réarme
+    // le suivant, sans horloge qui tourne pour rien le reste du temps.
+  }, [active, status, route, lastTrafficAt, trafficCheckedAt]);
+
+  /** Ce qu'il faut dire du trafic, à l'heure du dernier examen. */
+  const warning = useMemo(
+    () =>
+      trafficWarning({
+        arrived: status === "arrived",
+        live: route ? route.live : null,
+        lastTrafficAt,
+        now: trafficCheckedAt,
+      }),
+    [status, route, lastTrafficAt, trafficCheckedAt]
+  );
 
   // L'annonce du changement s'efface d'elle-même : elle rend compte d'un fait
   // passé, et n'a rien à faire dans le bandeau une fois qu'on l'a lue.
@@ -1240,6 +1312,7 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
     eta,
     follow,
     trafficSpans: liveSpans,
+    trafficWarning: warning,
     destinationName,
     // Pendant le choix, ce sont les propositions qui sont tracées (`choices`),
     // chacune à son état : rien à dessiner ici, sans quoi l'itinéraire retenu

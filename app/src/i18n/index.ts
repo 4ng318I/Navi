@@ -213,12 +213,17 @@ export interface I18n {
  * redessine au changement de langue.
  */
 export function useI18n(): I18n {
-  const snapshot = useSyncExternalStore(subscribe, () => state);
+  // Le troisième argument est l'instantané « serveur », comme en ont déjà la
+  // plupart des magasins du projet (`navigation/settings.ts`, `voice.ts`…) :
+  // c'est le même état, l'application n'étant rendue que côté client. Sans
+  // lui, un rendu hors navigateur — celui des tests du panneau de guidage —
+  // s'arrête sur « Missing getServerSnapshot ».
+  const snapshot = useSyncExternalStore(subscribe, () => state, () => state);
   return { t, tp, tParts, lang: snapshot.lang, locale: LOCALES[snapshot.lang] };
 }
 
 /** Le réglage lui-même, pour la fenêtre des paramètres. */
 export function useLangSetting() {
-  const snapshot = useSyncExternalStore(subscribe, () => state);
+  const snapshot = useSyncExternalStore(subscribe, () => state, () => state);
   return { lang: snapshot.lang, followSystem: snapshot.followSystem, setLang, followSystemLang };
 }
