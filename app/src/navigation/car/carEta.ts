@@ -96,12 +96,15 @@ export function cachedCarRoutes(points: LonLat[], options: CarRouteOptions = {})
  * d'abord OSRM, instantané, puis se corrige. Aucune attente n'est imposée à
  * l'ouverture.
  *
+ * `failed` : TomTom a répondu qu'il ne pouvait pas, ou pas répondu. Le panneau
+ * dit alors que sa durée ignore le trafic.
+ *
  * Le résultat est rangé **avec la clé qui l'a produit** et n'est rendu que si
  * elle est encore celle du moment : changer de destination ne doit pas laisser
  * une seconde l'ancienne durée sous la nouvelle adresse. C'est le patron du
  * projet — aucun `setState` en tête d'effet.
  */
-export function useCarEta(points: LonLat[] | null, active: boolean, when: TripWhen = null): CarRoute | null {
+export function useCarEta(points: LonLat[] | null, active: boolean, when: TripWhen = null): { route: CarRoute | null; failed: boolean } {
   // Pour une autre heure que maintenant (« partir plus tard »), une seule
   // estimation suffit : ce calcul-là ne sera pas repris par le départ, qui se
   // fait toujours au trafic du moment.
@@ -112,7 +115,7 @@ export function useCarEta(points: LonLat[] | null, active: boolean, when: TripWh
     [whenKind, whenAt],
   );
   const key = points && active && hasLiveEngine() ? keyOf(points, options) : null;
-  const [state, setState] = useState<{ key: string; route: CarRoute | null }>({ key: "", route: null });
+  const [state, setState] = useState<{ key: string; route: CarRoute | null; failed: boolean }>({ key: "", route: null, failed: false });
 
   // Les points sont figés sur la clé : elle les encode entièrement, et en
   // dépendre directement relancerait l'effet à chaque rendu (un tableau neuf à
@@ -125,16 +128,18 @@ export function useCarEta(points: LonLat[] | null, active: boolean, when: TripWh
     let cancelled = false;
     cachedCarRoutes(stable, options)
       .then((routes) => {
-        if (!cancelled) setState({ key, route: routes[0] ?? null });
+        if (!cancelled) setState({ key, route: routes[0] ?? null, failed: !routes[0] });
       })
       .catch(() => {
         // Service injoignable : le panneau garde la durée d'OSRM. Un temps sans
-        // le trafic vaut mieux que pas de temps du tout.
+        // le trafic vaut mieux que pas de temps du tout — à condition de le dire.
+        if (!cancelled) setState({ key, route: null, failed: true });
       });
     return () => {
       cancelled = true;
     };
   }, [key, stable, options]);
 
-  return key !== null && state.key === key ? state.route : null;
+  const settled = key !== null && state.key === key;
+  return { route: settled ? state.route : null, failed: settled && state.failed };
 }

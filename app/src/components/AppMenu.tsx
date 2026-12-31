@@ -308,7 +308,7 @@ export const AppMenu = memo(function AppMenu({ theme, center, credits, auto, aut
               {t("menu.api")}
             </button>
             {/* La version web n'a pas de serveur avec qui se synchroniser. */}
-            {__TARGET__ !== "web" && (
+            {CONFIG.SYNC && __TARGET__ !== "web" && (
               <button
                 className="app-menu-item"
                 role="menuitem"

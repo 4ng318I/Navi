@@ -81,6 +81,7 @@ function wfsUrl(bbox: Bbox, params: Record<string, string>): string {
  * une adresse pèse 258 octets une fois les champs inutiles écartés.
  */
 export async function countAddresses(bbox: Bbox, signal?: AbortSignal): Promise<number> {
+  if (!CONFIG.FRENCH_SOURCES) return 0;
   const res = await fetch(wfsUrl(bbox, { RESULTTYPE: "hits" }), { signal });
   if (!res.ok) throw new Error(`Comptage indisponible (${res.status})`);
   const xml = await res.text();

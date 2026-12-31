@@ -41,6 +41,7 @@ export function carManeuverSide(maneuver: CarManeuver): ManeuverSide {
     case "slightLeft":
     case "sharpLeft":
     case "keepLeft":
+    case "exitMotorwayLeft":
       return "left";
     case "right":
     case "slightRight":
@@ -87,6 +88,10 @@ export function carManeuverIcon(maneuver: CarManeuver): LucideIcon {
       return Milestone;
     case "exitMotorway":
       return ArrowUpRight;
+    case "exitMotorwayLeft":
+      return ArrowUpLeft;
+    case "ramp":
+      return Milestone;
     case "uturn":
       return Undo2;
     case "left":
@@ -104,6 +109,11 @@ export function carManeuverIcon(maneuver: CarManeuver): LucideIcon {
     default:
       return ArrowUp;
   }
+}
+
+/** Le numéro d'une sortie d'autoroute tel que la source l'écrit, vide si elle n'en donne pas. */
+function exitNumber(maneuver: CarManeuver): string {
+  return maneuver.exitName ?? (maneuver.exit ? String(maneuver.exit) : "");
 }
 
 /**
@@ -134,9 +144,21 @@ export function carManeuverAction(maneuver: CarManeuver): string {
     case "enterMotorway":
       return navText("car.enterMotorway");
     case "exitMotorway":
-      return maneuver.exit
-        ? navText("car.exitNumbered", { exit: maneuver.exit })
+      return exitNumber(maneuver)
+        ? navText("car.exitNumbered", { exit: exitNumber(maneuver) })
         : navText("car.exit");
+    case "exitMotorwayLeft":
+      return exitNumber(maneuver)
+        ? navText("car.exitLeftNumbered", { exit: exitNumber(maneuver) })
+        : navText("car.exitLeft");
+    case "ramp":
+      return navText("car.ramp");
+    case "ferry":
+      return navText("car.ferry");
+    case "parallelRoad":
+      return navText("car.parallelRoad");
+    case "mainRoad":
+      return navText("car.mainRoad");
     case "uturn":
       return navText("car.uturn");
     case "left":

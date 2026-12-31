@@ -1,3 +1,4 @@
+import { CONFIG } from "../config";
 import { t } from "../i18n";
 import type { Place } from "../types";
 import { geocodeAddress } from "./geocode";
@@ -85,7 +86,7 @@ export async function resolveSharedText(text: string): Promise<IncomingAction | 
 
 /** Une adresse reçue au lancement ou pendant que l'application tourne. */
 export async function resolveIncoming(url: string): Promise<IncomingAction | null> {
-  const pairing = readPairingLink(url);
+  const pairing = CONFIG.SYNC ? readPairingLink(url) : null;
   if (pairing) return { kind: "sync", pairing };
   if (url.startsWith(FILE_URL_PREFIX)) {
     const taken = await incomingFilePlugin()?.take().catch(() => null);

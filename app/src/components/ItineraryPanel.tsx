@@ -541,6 +541,8 @@ interface ItineraryPanelProps {
    * doit pas en dépendre pour rester compilable si le dossier disparaît.
    */
   liveEta?: { durationSeconds: number; distanceMeters: number } | null;
+  /** La durée en voiture affichée ne connaît pas le trafic : le panneau le dit. */
+  noLiveTraffic?: boolean;
   /**
    * Les événements officiels (Bison Futé) sur le trajet en voiture : accident,
    * obstacle, travaux, circulation modifiée — récents ou graves seulement
@@ -590,6 +592,7 @@ export function ItineraryPanel({
   onMoveStop,
   route,
   liveEta,
+  noLiveTraffic,
   routeEvents,
   when,
   onWhenChange,
@@ -827,6 +830,12 @@ export function ItineraryPanel({
               les deux — le bloc entier est déjà réservé aux modes routiers — et
               les transports ont leur propre bouton, dans le trajet retenu. */}
           <StartNavigationButton mode={mode} onStart={onStartNavigation} />
+          {noLiveTraffic && (
+            <p className="itinerary-no-traffic" role="status">
+              <TriangleAlert size={14} aria-hidden="true" />
+              {t("itinerary.noLiveTraffic")}
+            </p>
+          )}
           {/* Pour une autre heure que maintenant : le départ et l'arrivée que
               cela donne, au trafic habituel de ce jour et de cette heure. Tant
               que TomTom n'a pas répondu, la durée affichée est celle d'OSRM,

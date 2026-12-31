@@ -710,3 +710,19 @@
   font-size: 13.5px;
   line-height: 1.35;
 }
+
+/* La durée ne connaît pas le trafic : dit avant de partir, à la couleur de l'alerte. */
+.itinerary-no-traffic {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--caution);
+}
+
+.itinerary-no-traffic svg {
+  flex: none;
+}

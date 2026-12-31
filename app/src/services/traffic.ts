@@ -134,6 +134,7 @@ let inFlight: Promise<TrafficEvent[]> | null = null;
  * minutes en roulant.
  */
 export async function getTrafficEvents(maxAgeMs: number = CONFIG.TRAFFIC_TTL_MS): Promise<TrafficEvent[]> {
+  if (!CONFIG.FRENCH_SOURCES) return [];
   if (cache && Date.now() - cache.at < maxAgeMs) return cache.value;
   if (inFlight) return inFlight;
 

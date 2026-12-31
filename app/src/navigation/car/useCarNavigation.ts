@@ -7,7 +7,7 @@ import { useNavPosition, type NavFix } from "../useNavPosition";
 import { useWakeLock } from "../useWakeLock";
 import type { NavChoice, NavMapState } from "../useNavigation";
 import { getCarRoutes, hasLiveEngine, type CarRoute } from "./carRoute";
-import { CAR_OFF_ROUTE_FIXES, bearingAround, computeCarProgress, isOffRoute, type CarProgress } from "./carProgress";
+import { CAR_OFF_ROUTE_FIXES, WEAK_FIX_METERS, bearingAround, computeCarProgress, isDoubtfulFix, isOffRoute, type CarProgress } from "./carProgress";
 import { pointAtMeters } from "../geo";
 import { rerouteRetryDelayMs, targetsAhead, REROUTE_MIN_GAP_MS } from "../progress";
 import { bubbleAnchors, fastestProposal, getCarProposals, type CarProposal, type ProposalId } from "./proposals";
@@ -26,9 +26,9 @@ import { createRoutePreloader, type RoutePreloader } from "./routeTiles";
 import { playRadarChime, radarAhead, radarsAlong, releaseRadarSound, type RouteRadar } from "./radars";
 import { ARROW_BACKTRACK_METERS, CAMERA_DEAD_ZONE, NAV_PITCH, ZOOM_DEFAULT, drivingCenter, paddingTop, zoomFor } from "./carCamera";
 import { choiceDetail, durationLabel, withMargin } from "./carLabels";
-import { trafficCheckDelay, trafficWarning, type TrafficWarning } from "./trafficHealth";
+import { etaDrift, trafficCheckDelay, trafficWarning, type TrafficWarning } from "./trafficHealth";
 import { HEADING_MAX_AGE_MS, HEADING_MIN_SPEED, useTravelHeading } from "./useTravelHeading";
-import { useSpeedState, type SpeedState } from "./useSpeedState";
+import { useGpsLost, useSpeedState, type SpeedState } from "./useSpeedState";
 import { useLatest } from "../../hooks/useLatest";
 
 // ---------------------------------------------------------------------------
@@ -99,15 +99,6 @@ const TRAFFIC_GAIN_SECONDS = 120;
  */
 const PIN_GAIN_SECONDS = 100_000;
 
-/**
- * Dérive minimale, en secondes, pour corriger l'heure d'arrivée affichée.
- *
- * En dessous de deux minutes, l'écart relève du bruit de mesure du moteur et
- * non d'un embouteillage : le corriger ferait danser l'heure d'arrivée sans
- * rien apprendre.
- */
-const ETA_DRIFT_SECONDS = 120;
-
 /** Après l'arrivée, le temps laissé pour se garer avant de rendre l'écran à la veille. */
 const PARKING_MS = 2 * 60_000;
 
@@ -138,6 +129,8 @@ export interface CarNavSession {
   route: CarRoute | null;
   progress: CarProgress | null;
   speed: SpeedState;
+  /** Vrai quand la position n'arrive plus, ou trop imprécise pour guider. */
+  gpsLost: boolean;
   alert: RadarAlert | null;
   error: string | null;
   rerouting: boolean;
@@ -380,6 +373,7 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
 
   // Le compteur (`useSpeedState.ts`).
   const speed = useSpeedState(fix, route, progress, running);
+  const gpsLost = useGpsLost(fix, status === "running");
   // Au volant plus qu'ailleurs : un écran éteint, et il n'y a plus de guidage.
   // **Arrivé, l'écran ne reste allumé que le temps de se garer** : gardé sans
   // fin, il brûlait la batterie sur son support tant qu'on n'avait pas fermé le
@@ -654,6 +648,9 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
   useEffect(() => {
     if (!route || !fix || !active) return;
     const next = computeCarProgress(route, fix, indexRef.current);
+    // Un relevé trop imprécis pour contredire le tracé ne déplace rien : on
+    // garde l'avancement d'avant, et le bandeau dit que le GPS est mauvais.
+    if (isDoubtfulFix(next, fix.accuracy) && progressRef.current) return;
     indexRef.current = next.index;
     setProgress(next);
     if (fix.at - journalGpsRef.current >= JOURNAL_GPS_MS) {
@@ -674,7 +671,7 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
     // pour un tour du pâté de maisons (3 octobre 2026). Arrivé, on le reste
     // jusqu'à l'arrêt ou au prochain départ ; il n'y a plus rien à recalculer.
     if (status === "arrived") return;
-    if (next.arrived) {
+    if (next.arrived && fix.accuracy <= WEAK_FIX_METERS) {
       note("car.arrived", { fait: next.traveledMeters });
       speak(inSpokenLanguage(() => navText("voice.arrived")), "guidance");
       setStatus("arrived");
@@ -724,7 +721,7 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
     // « deux relevés à contresens », « tant de relevés hors parcours » —
     // avançaient alors toutes seules, et un recalcul en appelait un autre dans
     // la même seconde.
-    if (countedFixRef.current === fix) return;
+    if (countedFixRef.current === fix || isDoubtfulFix(next, fix.accuracy)) return;
     countedFixRef.current = fix;
     const reroute = (reason: "offRoute" | "wrongWay") => {
       note("car.reroute", { reason, ecart: next.offsetMeters, cap: travelHeading(), fait: next.traveledMeters });
@@ -774,7 +771,7 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
     } else {
       offRouteRef.current = 0;
     }
-  }, [fix, route, active, radars, status, travelHeading, reroutingRef]);
+  }, [fix, route, active, radars, status, travelHeading, reroutingRef, progressRef]);
 
   // Les incidents du couloir devant : au départ, à chaque nouveau tracé, puis à
   // la cadence de la réévaluation. Un échec est silencieux — la carte garde ce
@@ -1006,8 +1003,7 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
 
           // On garde la route, mais on sait désormais ce qu'elle coûte
           // réellement : l'heure d'arrivée cesse de mentir.
-          const drift = pinned.durationSeconds - where.remainingSeconds;
-          if (Math.abs(drift) >= ETA_DRIFT_SECONDS) setEtaDriftSeconds(Math.round(drift));
+          setEtaDriftSeconds(etaDrift(pinned.durationSeconds, where.remainingSeconds));
           // Et ce qui ralentit devant : le parcours épinglé revient avec le
           // trafic du moment, depuis l'endroit où l'on est.
           setPinnedTraffic((previous) => ({
@@ -1304,6 +1300,7 @@ export function useCarNavigation(lastKnown?: LonLat | null): CarNavSession {
     route,
     progress,
     speed,
+    gpsLost,
     alert,
     // Une position refusée ou introuvable se dit tant qu'elle dure.
     error: error ?? (!simulating ? live.error : null),

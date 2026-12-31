@@ -145,6 +145,12 @@ export function CarNavigationPanel({ session }: { session: CarNavSession }) {
             Il est **sous** la manœuvre, comme toutes les notes du bandeau :
             rien ne la recouvre, le bandeau s'allonge d'une ligne. Arrivé, la
             note disparaît (`trafficWarning` rend alors `none`). */}
+        {session.gpsLost && !arrived && (
+          <p className="nav-banner-note is-no-traffic" role="status">
+            <TriangleAlert size={15} aria-hidden="true" />
+            {nav("car.gpsLost")}
+          </p>
+        )}
         <TrafficNote warning={session.trafficWarning} />
 
         {session.rerouting && <p className="nav-banner-note">{nav("car.rerouting")}</p>}

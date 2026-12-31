@@ -16,7 +16,28 @@
 
 import { apiKey } from "./services/apiKeys";
 
+/**
+ * Les sources qui ne connaissent que la France : Bison Futé, Base Adresse
+ * Nationale, IGN, prix-carburants officiels, vigilance Météo-France, radars.
+ *
+ * **Éteintes dans Navi** (demande explicite, 31 décembre 2026) : en Allemagne
+ * elles ne rendaient rien, coûtaient des requêtes en roulant et recevaient la
+ * position ou la recherche. Éteintes et non supprimées, pour que les mises à
+ * jour du projet d'origine s'intègrent sans conflit : `VITE_FRENCH_SOURCES=true`
+ * à la construction les rallume, et les tests d'origine tournent ainsi.
+ */
+const FRENCH_SOURCES = import.meta.env.VITE_FRENCH_SOURCES === "true";
+
 export const CONFIG = {
+  FRENCH_SOURCES,
+
+  /**
+   * La synchronisation, qui demande le serveur Docker de MY OSM. Cachée dans
+   * Navi (choix de l'utilisateur, 31 décembre 2026) ; son lien `myosm-sync:` et
+   * le trafic en clair qu'elle seule demandait sont retirés du manifeste Android.
+   */
+  SYNC: import.meta.env.VITE_SYNC === "true",
+
   // Fond de carte vectoriel (MapLibre style JSON). OpenFreeMap est gratuit,
   // sans clé API, et peut être auto-hébergé plus tard avec les mêmes outils.
   // - Mode clair : style `liberty` d'OpenFreeMap (URL ci-dessous).
@@ -57,11 +78,11 @@ export const CONFIG = {
   //
   // Pour en ajouter une (Nouvelle-Calédonie, Polynésie…), il suffit d'une
   // ligne : `MapView` en dérive source et couche.
-  SATELLITE_IGN_AREAS: [
+  SATELLITE_IGN_AREAS: (FRENCH_SOURCES ? [
     { id: "metropole", bounds: [-5.7, 41.2, 9.9, 51.3] },
     { id: "antilles-guyane", bounds: [-63.2, 2.0, -50.8, 18.2] },
     { id: "ocean-indien", bounds: [44.9, -21.6, 55.9, -12.5] },
-  ] as { id: string; bounds: [number, number, number, number] }[],
+  ] : []) as { id: string; bounds: [number, number, number, number] }[],
 
   // Routes et toponymes superposés à l'imagerie (vue « hybride »).
   SATELLITE_LABELS_TILE_URL:
@@ -69,7 +90,7 @@ export const CONFIG = {
   // Liste de crédits, volontairement sans mot de liaison : elle est affichée
   // telle quelle dans les deux langues.
   SATELLITE_ATTRIBUTION:
-    "© IGN (BD ORTHO) · © Esri, Maxar, Earthstar Geographics, USDA, USGS, AeroGRID, GIS community",
+    (FRENCH_SOURCES ? "© IGN (BD ORTHO) · " : "") + "© Esri, Maxar, Earthstar Geographics, USDA, USGS, AeroGRID, GIS community",
 
   // Zoom natif maximal des deux sources. Mesuré : Esri comme l'IGN rendent un
   // 404 au-delà (« Map data not yet available » côté Esri, « No data found »

@@ -33,7 +33,7 @@ Para tener tráfico, crea una clave gratuita en [TomTom](https://my.tomtom.com) 
 
 - Versión alfa, en pruebas.
 - No funciona con Android Auto: se usa en la pantalla del móvil.
-- Los avisos oficiales de tráfico son solo de Francia. En el resto, los datos vienen de TomTom.
+- El tráfico viene de TomTom. Las fuentes del proyecto original que solo cubren Francia están apagadas, y la sincronización, oculta.
 - La app y la voz están solo en alemán.
 
 ## Desarrollo

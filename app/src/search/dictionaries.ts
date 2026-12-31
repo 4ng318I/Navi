@@ -35,7 +35,9 @@ export interface SearchDictionaries {
   brandNames: Map<string, string>;
 }
 
-const categoryFiles = import.meta.glob<string[][] | [string, string[]][]>("./data/categories/*.json", { import: "default" });
+// Quatre langues sur les soixante-neuf du projet d'origine : les autres pesaient
+// un huitième de l'APK. Les fichiers restent, seul le motif choisit.
+const categoryFiles = import.meta.glob<string[][] | [string, string[]][]>("./data/categories/{de,en,es,fr}.json", { import: "default" });
 const brandFile = () => import("./data/brands.json").then((m) => m.default as string[][]);
 
 /**

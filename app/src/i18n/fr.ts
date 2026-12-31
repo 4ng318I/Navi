@@ -617,6 +617,7 @@ export const fr = {
   "itinerary.when.depart": "Partir à",
   "itinerary.when.arrive": "Arriver à",
   "itinerary.when.phoneTime": "Réglé à l'heure du téléphone. Les trajets s'affichent à l'heure locale.",
+  "itinerary.noLiveTraffic": "Sans trafic en direct : durée sans bouchons ni coupures",
   "itinerary.whenResult": "Départ {depart} · arrivée {arrive}, au trafic habituel de cette heure.",
   "itinerary.transitNoteWhen": "Horaires {source}, pour l'heure demandée.",
   "itinerary.transitNote": "Horaires {source}, au départ de l'heure du calcul.",

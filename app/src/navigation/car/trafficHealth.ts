@@ -109,3 +109,24 @@ export function trafficCheckDelay(lastTrafficAt: number, now: number): number {
   // instant, l'horloge n'ayant pas avancé entre deux rendus.
   return Math.max(250, delay);
 }
+
+/**
+ * Dérive minimale, en secondes, pour corriger l'heure d'arrivée affichée.
+ *
+ * En dessous de deux minutes, l'écart relève du bruit de mesure du moteur et
+ * non d'un embouteillage : le corriger ferait danser l'heure d'arrivée sans
+ * rien apprendre.
+ */
+const ETA_DRIFT_SECONDS = 120;
+
+/**
+ * L'écart à ajouter au temps restant après une réévaluation.
+ *
+ * Sous le seuil, **zéro** et non « on garde l'ancien » : un bouchon de vingt
+ * minutes qui se dissipait laissait sinon ses vingt minutes dans l'heure
+ * d'arrivée jusqu'au recalcul suivant.
+ */
+export function etaDrift(pinnedSeconds: number, remainingSeconds: number): number {
+  const drift = Math.round(pinnedSeconds - remainingSeconds);
+  return Math.abs(drift) >= ETA_DRIFT_SECONDS ? drift : 0;
+}

@@ -61,6 +61,11 @@ export type CarManeuverKind =
   | "merge"
   | "enterMotorway"
   | "exitMotorway"
+  | "exitMotorwayLeft"
+  | "ramp"
+  | "ferry"
+  | "parallelRoad"
+  | "mainRoad"
   | "fork";
 
 export interface CarManeuver {
@@ -71,6 +76,8 @@ export interface CarManeuver {
   road: string;
   /** Numéro de sortie — de rond-point, ou d'autoroute quand la source le donne. */
   exit: number | null;
+  /** Le numéro d'une sortie d'autoroute, en texte : TomTom écrit « 73b » ou « 10, 13-15 ». */
+  exitName?: string;
   /** Rang du point de passage atteint ; `null` partout ailleurs. */
   waypoint: number | null;
 }
@@ -456,6 +463,7 @@ async function fetchTomTom(points: LonLat[], options: CarRouteOptions): Promise<
         exit:
           instruction.roundaboutExitNumber ??
           (instruction.exitNumber ? Number(instruction.exitNumber) || null : null),
+        exitName: instruction.exitNumber?.trim() || undefined,
         waypoint: null,
       },
       // La distance mesurée sur **notre** tracé plutôt que le
@@ -494,12 +502,23 @@ async function fetchTomTom(points: LonLat[], options: CarRouteOptions): Promise<
  * inconnue doit devenir « continuez » plutôt que de faire disparaître
  * l'instruction.
  */
-function tomtomManeuver(raw: string): CarManeuverKind {
+export function tomtomManeuver(raw: string): CarManeuverKind {
   if (raw.startsWith("DEPART")) return "depart";
   if (raw.startsWith("ARRIVE")) return "arrive";
   if (raw.startsWith("WAYPOINT")) return "waypoint";
   if (raw.includes("ROUNDABOUT")) return "roundabout";
   if (raw.includes("UTURN")) return "uturn";
+  // Les codes que la documentation de TomTom publie et que les fragments plus
+  // bas rendaient par « tout droit » ou « tournez à droite » : à une sortie
+  // d'autoroute, c'est la sortie manquée (Navi, 31 décembre 2026).
+  if (raw === "TAKE_EXIT" || raw === "MOTORWAY_EXIT_RIGHT") return "exitMotorway";
+  if (raw === "MOTORWAY_EXIT_LEFT") return "exitMotorwayLeft";
+  if (raw === "ENTRANCE_RAMP") return "ramp";
+  if (raw === "TAKE_FERRY") return "ferry";
+  if (raw === "SWITCH_PARALLEL_ROAD") return "parallelRoad";
+  if (raw === "SWITCH_MAIN_ROAD") return "mainRoad";
+  if (raw === "BEAR_LEFT") return "slightLeft";
+  if (raw === "BEAR_RIGHT") return "slightRight";
   // L'ordre compte : `EXIT_ROUNDABOUT` est déjà parti plus haut, et
   // `ENTER_MOTORWAY` ne doit pas être pris pour une sortie.
   if (raw.startsWith("EXIT_")) return "exitMotorway";

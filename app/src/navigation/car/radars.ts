@@ -1,3 +1,4 @@
+import { CONFIG } from "../../config";
 import { projectOnSegment } from "../geo";
 import type { CarRoute } from "./carRoute";
 import type { RadarKind } from "./data/radars";
@@ -70,6 +71,8 @@ function load() {
  * et le travail devient proportionnel au nombre de radars.
  */
 export async function radarsAlong(route: CarRoute): Promise<RouteRadar[]> {
+  // La liste est celle du ministère français : aucun radar allemand.
+  if (!CONFIG.FRENCH_SOURCES) return [];
   const all = await load();
 
   const grid = new Map<string, number[]>();

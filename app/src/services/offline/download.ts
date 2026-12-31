@@ -363,7 +363,7 @@ export function downloadRegion(
         // Les courbes ne commencent qu'au zoom où elles se lisent, et n'existent
         // qu'en France : hors de là le service rend un 404, que la boucle de
         // téléchargement traite déjà comme une tuile absente.
-        for (const t of footprintTiles(region, region.reliefMaxZoom, CONFIG.CONTOUR_MIN_ZOOM)) {
+        if (CONFIG.FRENCH_SOURCES) for (const t of footprintTiles(region, region.reliefMaxZoom, CONFIG.CONTOUR_MIN_ZOOM)) {
           refs.push({ ...t, kind: "contour" });
         }
       }

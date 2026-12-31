@@ -557,6 +557,7 @@ export const de: Dict = {
   "itinerary.when.depart": "Abfahrt um",
   "itinerary.when.arrive": "Ankunft um",
   "itinerary.when.phoneTime": "Nach der Uhr des Telefons. Verbindungen erscheinen in Ortszeit.",
+  "itinerary.noLiveTraffic": "Kein Live-Verkehr: Zeit ohne Staus und Sperrungen",
   "itinerary.whenResult": "Abfahrt {depart} · Ankunft {arrive}, bei üblichem Verkehr zu dieser Zeit.",
   "itinerary.transitNoteWhen": "Zeiten von {source}, für die gewünschte Uhrzeit.",
   "itinerary.transitNote": "Zeiten von {source}, ab dem Zeitpunkt der Berechnung.",
@@ -725,7 +726,7 @@ export const de: Dict = {
   "network.cellularType": "mobile Daten ({type})",
 
   "layers.traffic": "Verkehr",
-  "layers.trafficTitle": "Farbe des Verkehrsflusses (TomTom) und Meldungen der französischen Fernstraßen",
+  "layers.trafficTitle": "Farbe des Verkehrsflusses (TomTom)",
   "traffic.jam": "Stau",
   "traffic.accident": "Unfall",
   "traffic.obstacle": "Hindernis",

@@ -277,7 +277,7 @@ export async function loadFuelStations(bbox: Bbox, fuel: LiquidFuel, signal?: Ab
   const box = roundedBbox(bbox);
   const key = box.join(",");
   const [official, pumperly] = await Promise.all([
-    cached(`official:${key}`, () => fetchOfficial(box, signal)).catch((): FuelStation[] => []),
+    CONFIG.FRENCH_SOURCES ? cached(`official:${key}`, () => fetchOfficial(box, signal)).catch((): FuelStation[] => []) : [],
     cached(`pumperly:${fuel}:${key}`, () => fetchPumperly(box, fuel, signal)).catch(() => null),
   ]);
   // Des copies : la fusion complète les stations, et le cache doit rester tel quel.

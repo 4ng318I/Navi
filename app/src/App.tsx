@@ -231,7 +231,7 @@ export default function App() {
     return () => setFollowedJourney(null);
   }, [followedJourney]);
 
-  const carEta = useCarEta(routePoints, itineraryOpen && routeMode === "driving" && !carNav.active, when);
+  const { route: carEta, failed: carEtaFailed } = useCarEta(routePoints, itineraryOpen && routeMode === "driving" && !carNav.active, when);
   // Les événements officiels sur ce trajet (`useRouteEvents`), cherchés sur le
   // tracé que la navigation suivra — celui de TomTom dès qu'il est là, qui
   // contourne les bouchons —, sinon sur celui du panneau.
@@ -540,7 +540,7 @@ export default function App() {
   const underway =
     (carNav.active && carNav.status !== "arrived") || (navigation.active && navigation.status !== "arrived") || transitNav.active;
   const appUpdate = useDailyUpdate();
-  useEffect(startSync, []);
+  useEffect(() => (CONFIG.SYNC ? startSync() : undefined), []);
   const resume = useResumeTrip(underway && lastStop?.kind === "place" ? routeMode : null, underway && lastStop?.kind === "place" ? lastStop.place : null);
   // « Reprendre » rouvre l'itinéraire, puis démarre dès que le parcours est
   // prêt — une minute au plus : sans réseau, on ne part pas par surprise plus tard.
@@ -1298,6 +1298,8 @@ export default function App() {
                 ? { durationSeconds: withMargin(route.durationSeconds), distanceMeters: route.distanceMeters }
                 : null
           }
+          // Sans clé ou sans réponse de TomTom, la durée ignore le trafic : le dire avant de partir.
+          noLiveTraffic={routeMode === "driving" && !carEta && (carEtaFailed || !hasLiveEngine())}
           when={when}
           onWhenChange={setWhen}
           // En transports, toujours ; une heure d'arrivée seulement sans étape

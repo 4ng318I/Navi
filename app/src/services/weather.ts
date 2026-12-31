@@ -241,6 +241,7 @@ const areaCache = new Map<string, CacheEntry<Area>>();
  * de la vigilance météorologique.
  */
 export async function getArea(coords: LonLat, signal?: AbortSignal): Promise<Area> {
+  if (!CONFIG.FRENCH_SOURCES) return {};
   const key = coordKey(coords);
   const known = cached(areaCache, key);
   if (known) return known;
