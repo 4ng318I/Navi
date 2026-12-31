@@ -71,8 +71,12 @@ const TRAFFIC_WORTH_SAYING_SECONDS = 60;
  * plutôt que d'annoncer un zéro qui se lirait « route dégagée ».
  */
 export function choiceDetail(toll: TollCost, trafficDelaySeconds: number | null): string {
-  const toll_ = tollLabel(toll);
-  if (trafficDelaySeconds === null || trafficDelaySeconds < TRAFFIC_WORTH_SAYING_SECONDS) return toll_;
-  const minutes = Math.round(trafficDelaySeconds / 60);
-  return `${toll_} · ${navText("car.trafficDelay", { minutes })}`;
+  const delay = trafficDelayLabel(trafficDelaySeconds);
+  return delay ? `${tollLabel(toll)} · ${delay}` : tollLabel(toll);
+}
+
+/** Ce que le trafic coûte, `null` quand il n'y a rien à en dire. */
+export function trafficDelayLabel(seconds: number | null, text: "car.trafficDelay" | "car.route.jam" = "car.trafficDelay"): string | null {
+  if (seconds === null || seconds < TRAFFIC_WORTH_SAYING_SECONDS) return null;
+  return navText(text, { minutes: Math.round(seconds / 60) });
 }

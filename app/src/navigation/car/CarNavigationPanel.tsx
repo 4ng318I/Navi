@@ -152,6 +152,12 @@ export function CarNavigationPanel({ session }: { session: CarNavSession }) {
           </p>
         )}
         <TrafficNote warning={session.trafficWarning} />
+        {session.choiceLost && !arrived && (
+          <p className="nav-banner-note is-no-traffic" role="status">
+            <TriangleAlert size={15} aria-hidden="true" />
+            {nav("car.route.lost")}
+          </p>
+        )}
 
         {session.rerouting && <p className="nav-banner-note">{nav("car.rerouting")}</p>}
         {!session.rerouting && progress && isOffRoute(progress) && !arrived && (

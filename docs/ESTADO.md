@@ -1,6 +1,6 @@
 # Estado de Navi
 
-Actualizar este archivo al terminar cada tarea. Última actualización: 31-12-2026 (0.2.0-alpha.9).
+Actualizar este archivo al terminar cada tarea. Última actualización: 31-12-2026 (0.2.0-alpha.10).
 
 ## Objetivo
 Conducir con avisos de atascos, accidentes, obras y cortes, sin Google. Uso: móvil con GrapheneOS, sin servicios de Google, sobre un soporte. Zona principal: Alemania.
@@ -23,7 +23,7 @@ Conducir con avisos de atascos, accidentes, obras y cortes, sin Google. Uso: mó
 | `CLAUDE.md` | Reglas de trabajo |
 | `docs/ESTADO.md` | Este archivo: estado y tareas |
 | `app/src/` | Código de la app |
-| `app/src/navigation/car/` | Navegación en coche: `useCarNavigation.ts` (sesión), `carRoute.ts` (rutas), `RouteChoice.tsx` (elegir ruta), `carCamera.ts` (zoom) |
+| `app/src/navigation/car/` | Navegación en coche: `useCarNavigation.ts` (sesión), `carRoute.ts` (rutas), `proposals.ts` (qué rutas se ofrecen), `RouteOptions.tsx` (elegirlas en el panel), `keepRoute.ts` (mantener la elegida), `carCamera.ts` (zoom) |
 | `app/src/components/MapView.tsx` | El mapa y la cámara |
 | `app/src/services/` | Conexiones: rutas, tráfico, claves |
 | `app/src/i18n/`, `app/src/navigation/strings.ts` | Textos de pantalla |
@@ -79,6 +79,13 @@ Conducir con avisos de atascos, accidentes, obras y cortes, sin Google. Uso: mó
   - Lista del 31 de diciembre de 2026: 5.208 radares; 4.536 con límite y 2.752 con el sentido controlado. Los demás pueden mirar al otro carril. Visto en el navegador con los de la B300 en Augsburg: salen antes de Start y no después.
   - La lista viene de OpenStreetMap y va dentro de la app, así que la ruta no se envía a nadie. Puede estar incompleta y no incluye radares móviles. Se renueva con `node app/scripts/build-radars-de.mjs`, una o dos veces al año.
   - Quitado del menú el botón «Einen Kaffee spendieren»: el dinero era para Gris-S. El crédito sigue en «Quellen und Lizenzen».
+- 0.2.0-alpha.10: **hasta tres rutas para elegir al poner un destino.** Sin probar en el móvil ni con respuestas reales de TomTom (hace falta una clave).
+  - *Causa.* La app ya pedía alternativas a TomTom, pero solo las enseñaba si había peajes; en Alemania las tiraba y salía siempre una.
+  - *Ahora.* En el panel y en el mapa: «Schnellste» y, si existen, «Kürzeste», «Weniger Ampeln» o «Alternative». Cada una dice minutos, km, retraso por atasco, semáforos y pasos a nivel. Se toca una y **Start** sale por ella.
+  - *Si solo hay una,* lo dice: «TomTom findet keine andere sinnvolle Route». Sin clave de TomTom sigue habiendo una sola ruta. Con «Abfahrt um» o «Ankunft um» tampoco se comparan.
+  - *La elegida se mantiene* (`keepRoute.ts`). Antes, cualquier recálculo volvía a la más rápida. Solo cambia si el tráfico ahorra 2 minutos más de lo que ya se aceptó perder. Tras un desvío se busca la que mejor vuelve a ella. Si TomTom no puede seguirla al salir, va por la más rápida y lo avisa.
+  - *Semáforos y pasos a nivel:* lista de OpenStreetMap dentro de la app, así que la ruta no se envía a nadie. Es aproximada («~»). TomTom no permite evitar semáforos ni trenes: la app cuenta los de cada ruta y propone la que tiene menos. No sabe si una barrera está bajada. Se renueva con `node app/scripts/build-stops-de.mjs`. **De momento solo cubre el sur de Alemania** (hasta la latitud 49°, más Sarre y Palatinado hasta 51° N y 7° E): el servidor de OpenStreetMap rechaza casi todo. En una ruta que salga de ahí no se dicen semáforos ni pasos a nivel; las demás comparaciones siguen.
+  - Consultas a TomTom: 2 al poner el destino (antes 1) y 1 al salir (antes 2); una más si hay peaje. El total no sube, salvo si se mira un destino y no se sale.
 
 ## Pendiente, por orden
 
@@ -122,7 +129,14 @@ Solo alemán, voz incluida. El español se probó en la alpha.6 y se quitó a pe
 - ¿Cambia de ruta sola cuando aparece un corte?
 - Icono propio, para distinguirla de MY OSM.
 
-## Qué probar en el móvil (0.2.0-alpha.9)
+## Qué probar en el móvil (0.2.0-alpha.10)
+
+### Rutas alternativas
+
+1. Pon un destino en coche a 10-30 km. En unos segundos deben salir dos o tres rutas en el panel y en el mapa.
+2. Toca la segunda: se marca en azul en el mapa y cambian los minutos de arriba.
+3. Pulsa **Start**: debe guiar por esa, sin preguntar nada más. Si sale «Gewählte Route nicht möglich», anotarlo.
+4. Conduce más de 3 minutos: no debe volver sola a la rápida, salvo aviso de tiempo ganado.
 
 ### Radares antes de salir
 

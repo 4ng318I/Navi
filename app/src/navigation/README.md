@@ -82,10 +82,16 @@ Et le sous-dossier `car/`, qui tient toute la navigation voiture :
 | `car/heading.ts` | Le contresens vu au cap, et le cap de la caméra — qui ne tourne que quand la voiture tourne. |
 | `car/routeTiles.ts` | La carte des quinze kilomètres devant, chargée d'avance. |
 | `car/useCarNavigation.ts` | La session de guidage voiture. |
-| `car/RouteChoice.tsx` | La barre du choix — les parcours, eux, sont sur la carte. |
+| `car/proposals.ts` | Les parcours proposés : le plus rapide, le plus court, le moins de feux, les péages. |
+| `car/RouteOptions.tsx` | Ces parcours dans le panneau d'itinéraire, avant de partir. |
+| `car/proposalChoices.ts` | Ce que chaque parcours dit de lui, dans la liste et sur sa bulle. |
+| `car/keepRoute.ts` | Rester sur le parcours choisi au départ, après un écart et face au trafic. |
+| `car/stops.ts` | Les feux et passages à niveau d'un parcours. |
+| `car/RouteChoice.tsx` | La barre du choix sur la carte, quand on part avant que le panneau ait ses parcours. |
 | `car/CarNavigationPanel.tsx` | Le bandeau, les voies, le compteur, la barre du bas. |
 | `car/carSimulate.ts` | Un conducteur fictif (développement seulement). |
 | `car/data/tolls.ts` | **Engendré** — gares de péage et grille tarifaire APRR/AREA. |
+| `car/data/stopsDe.ts` | **Engendré** — feux et passages à niveau d'OpenStreetMap (`scripts/build-stops-de.mjs`). |
 | `car/data/radars.ts` | **Engendré** — les radars fixes du ministère de l'Intérieur. |
 
 Les deux derniers sont réécrits par `npm run build:car-data`

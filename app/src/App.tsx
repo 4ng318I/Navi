@@ -32,7 +32,7 @@ import { reverseGeocode } from "./services/geocode";
 // Navigation guidée pas à pas — voir `src/navigation/README.md`. Tout tient
 // dans ce dossier ; l'application ne fait que l'appeler, lui donner un parcours
 // et passer deux valeurs à la carte.
-import { CarNavigationPanel, NavigationPanel, TransitNavigationPanel, collapseTransitPanel, useCarEta, useRouteEvents, useRouteRadars, pathThrough, useCarNavigation, hasLiveEngine, withMargin, useNavigation, RunButton, RunPanel, useNavDockClearance, useNavBannerBottom, crampedLevel, useResumeTrip, alreadyThere, ResumePrompt, useRunModeEnabled, useRunSession, useTransitNavigation } from "./navigation";
+import { CarNavigationPanel, NavigationPanel, TransitNavigationPanel, collapseTransitPanel, useCarEta, useCarProposals, RouteOptions, useRouteEvents, useRouteRadars, pathThrough, useCarNavigation, hasLiveEngine, withMargin, useNavigation, RunButton, RunPanel, useNavDockClearance, useNavBannerBottom, crampedLevel, useResumeTrip, alreadyThere, ResumePrompt, useRunModeEnabled, useRunSession, useTransitNavigation } from "./navigation";
 import { CONFIG } from "./config";
 import type { LonLat, Place, RouteStop } from "./types";
 import "./App.css";
@@ -231,7 +231,11 @@ export default function App() {
     return () => setFollowedJourney(null);
   }, [followedJourney]);
 
-  const { route: carEta, failed: carEtaFailed } = useCarEta(routePoints, itineraryOpen && routeMode === "driving" && !carNav.active, when);
+  const { route: fastestEta, failed: carEtaFailed } = useCarEta(routePoints, itineraryOpen && routeMode === "driving" && !carNav.active, when);
+  // Les parcours possibles, à comparer avant de partir. Celui qu'on choisit
+  // devient le trajet du panneau : sa durée, son tracé, ses radars.
+  const carOptions = useCarProposals(routePoints, itineraryOpen && routeMode === "driving" && !carNav.active && !when);
+  const carEta = carOptions?.selected.route ?? fastestEta;
   // Les événements officiels sur ce trajet (`useRouteEvents`), cherchés sur le
   // tracé que la navigation suivra — celui de TomTom dès qu'il est là, qui
   // contourne les bouchons —, sinon sur celui du panneau.
@@ -921,11 +925,15 @@ export default function App() {
       return;
     }
     if (!routePoints) return;
-    // En voiture, « Démarrer » n'ouvre pas le guidage mais le **choix** de
-    // l'itinéraire : sans péage, le plus rapide, ou moins cher. C'est la
-    // fenêtre de choix qui lancera ensuite le parcours retenu.
+    // En voiture, « Démarrer » part sur le parcours choisi dans le panneau. Si
+    // les propositions n'y sont pas encore, il ouvre le **choix** sur la carte,
+    // qui lancera ensuite le parcours retenu.
     if (routeMode === "driving") {
-      carNav.choose(routePoints, { to: stopName(stops[stops.length - 1]) });
+      carNav.choose(
+        routePoints,
+        { to: stopName(stops[stops.length - 1]) },
+        carOptions ? { proposals: carOptions.proposals, id: carOptions.selected.id } : undefined
+      );
       return;
     }
     // Les deux extrémités sont nommées : ce sont elles qui titrent le trajet
@@ -1142,6 +1150,7 @@ export default function App() {
           // Pendant un choix (voiture ou vélo), seules les propositions sont tracées.
           (carNav.active || navigation.status === "choosing" ? null : (carEta?.result ?? route))
         }
+        routeChoices={guiding ? null : (carOptions?.choices ?? null)}
         navigation={navigation.map ?? carNav.map ?? transitNav.map ?? run.map}
         onNavigationPan={carNav.active ? carNav.notifyPan : run.active ? run.notifyPan : navigation.notifyPan}
         live
@@ -1291,6 +1300,7 @@ export default function App() {
           // TomTom suffit : le panneau n'attend plus OSRM quand la réponse qui
           // connaît le trafic est déjà là, et n'en montre pas l'échec.
           route={route ?? carEta?.result ?? null}
+          routeOptions={!when && hasLiveEngine() && !carEtaFailed && <RouteOptions options={carOptions} />}
           routeEvents={routeEvents}
           routeRadars={routeRadars}
           // La durée en voiture porte sa marge (`withMargin`), que le calcul

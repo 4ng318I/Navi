@@ -159,6 +159,11 @@ export interface CarRouteOptions {
   when?: TripWhen;
   /** Écarte toute route à péage. */
   avoidTolls?: boolean;
+  /**
+   * Le plus court plutôt que le plus rapide. TomTom prévient qu'il peut expirer
+   * sur un long trajet : ne le demander que pour un trajet régional.
+   */
+  shortest?: boolean;
   /** Nombre d'itinéraires de rechange demandés en plus du meilleur. */
   alternatives?: number;
   /**
@@ -309,7 +314,7 @@ async function fetchTomTom(points: LonLat[], options: CarRouteOptions): Promise<
   const path = points.map((p) => `${p.lat},${p.lon}`).join(":");
   const query = new URLSearchParams({
     key: CONFIG.TOMTOM_KEY,
-    routeType: "fastest",
+    routeType: options.shortest ? "shortest" : "fastest",
     travelMode: "car",
     // Le trafic **en cours**, et non une moyenne historique : c'est toute la
     // raison d'appeler ce moteur plutôt qu'OSRM.

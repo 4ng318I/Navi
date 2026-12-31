@@ -149,6 +149,8 @@ interface MapViewProps {
    * déplacé la carte lui-même). `null` hors guidage.
    */
   navigation: NavMapState | null;
+  /** Les parcours à comparer avant de partir, quand aucune navigation n'a les siens. */
+  routeChoices?: NavChoice[] | null;
   /** L'utilisateur a déplacé la carte pendant le guidage : le suivi s'arrête. */
   onNavigationPan: () => void;
   /**
@@ -206,6 +208,7 @@ export const MapView = memo(function MapView({
   onMapError,
   onAttributionChange,
   navigation,
+  routeChoices = null,
   onNavigationPan,
   live,
   onlyTypes = null,
@@ -234,7 +237,7 @@ export const MapView = memo(function MapView({
   // Le décalage de la colonne du grand écran, lu par le vol vers un lieu.
   const insetLeftRef = useLatest(insetLeft);
   const choiceMarkersRef = useRef<maplibregl.Marker[]>([]);
-  const choicesRef = useLatest<NavChoice[] | null>(navigation?.choices ?? null);
+  const choicesRef = useLatest<NavChoice[] | null>(navigation?.choices ?? routeChoices);
   const navTrafficRef = useLatest<CarTraffic | null>(navigation?.traffic ?? null);
   const boldRouteRef = useLatest(navigation?.boldRoute ?? false);
   /** Dernier cadrage joué, pour ne pas le rejouer à chaque rendu. */
@@ -1032,8 +1035,9 @@ export const MapView = memo(function MapView({
     let minLat = Infinity;
     let maxLon = -Infinity;
     let maxLat = -Infinity;
-    for (const segment of route.segments) {
-      for (const [lon, lat] of segment.geometry.coordinates) {
+    // Avec des parcours à comparer, la vue les tient tous.
+    for (const { geometry } of [...route.segments, ...(routeChoices ?? [])]) {
+      for (const [lon, lat] of geometry.coordinates) {
         if (lon < minLon) minLon = lon;
         if (lat < minLat) minLat = lat;
         if (lon > maxLon) maxLon = lon;
@@ -1041,14 +1045,21 @@ export const MapView = memo(function MapView({
       }
     }
     if (minLon > maxLon) return;
+    // Avec plusieurs parcours, le panneau couvre la moitié de l'écran d'un
+    // téléphone : on cadre sous lui, en gardant de quoi lire les bulles.
+    const compared = !!routeChoices?.length;
+    const panel = compared ? document.querySelector(".itinerary-panel")?.getBoundingClientRect() : undefined;
+    const { clientWidth, clientHeight } = map.getContainer();
+    const covers = panel && panel.width > clientWidth * 0.7;
+    const top = covers ? Math.max(210, Math.min(panel.bottom + 50, clientHeight - 260)) : 210;
     map.fitBounds(
       [
         [minLon, minLat],
         [maxLon, maxLat],
       ],
-      { padding: { top: 210, bottom: 120, left: 56, right: 56 }, duration: 600, maxZoom: 16 }
+      { padding: { top, bottom: compared ? 60 : 120, left: 56, right: 56 }, duration: 600, maxZoom: 16 }
     );
-  }, [route]);
+  }, [route, routeChoices]);
 
   // Marqueur du lieu sélectionné / destination
   useEffect(() => {
@@ -1196,7 +1207,7 @@ export const MapView = memo(function MapView({
   // changent qu'au calcul des propositions ou quand on en met une en avant,
   // alors que la caméra du guidage se rejoue à chaque relevé GPS. Les mêler
   // ferait retirer et reposer trois marqueurs du DOM une fois par seconde.
-  const choices = navigation?.choices ?? null;
+  const choices = navigation?.choices ?? routeChoices;
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;

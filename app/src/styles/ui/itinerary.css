@@ -727,6 +727,60 @@
   flex: none;
 }
 
+/* Les parcours à comparer : une ligne par chemin, celle qu'on prendra entourée. */
+.route-options {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.route-option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 2px solid var(--hairline);
+  border-radius: 12px;
+  background: none;
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  color: var(--text-primary);
+}
+
+.route-option.is-selected {
+  border-color: var(--accent);
+}
+
+.route-option-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.route-option-head strong {
+  font-size: 16px;
+}
+
+.route-option-facts {
+  font-size: 12.5px;
+}
+
+.route-option-facts,
+.route-options-single {
+  color: var(--text-secondary);
+}
+
+.route-options-single {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  font-size: 13.5px;
+}
+
 /* Les radars du trajet, avant de partir : le nombre d'abord, puis où. */
 .itinerary-radars {
   flex-basis: 100%;
