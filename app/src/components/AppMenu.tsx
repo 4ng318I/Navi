@@ -51,13 +51,13 @@ const THEMES: { id: Theme | "auto"; label: TranslationKey; icon: typeof Sun }[] 
 
 /**
  * Choix de la langue, sur le même modèle. Les noms de langues restent dans
- * leur propre langue — « Français » ne se traduit pas pour qui cherche à
+ * leur propre langue — « Deutsch » ne se traduit pas pour qui cherche à
  * quitter une interface qu'il ne lit pas.
  */
 const LANGS: { id: Lang | "system"; label: TranslationKey | string }[] = [
   { id: "system", label: "settings.language.system" },
-  { id: "fr", label: "Français" },
-  { id: "en", label: "English" },
+  { id: "es", label: "Español" },
+  { id: "de", label: "Deutsch" },
 ];
 
 interface AppMenuProps {

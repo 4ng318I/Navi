@@ -1,6 +1,7 @@
 import { CONFIG } from "../config";
 import type { LonLat, Place } from "../types";
 import { distance } from "../navigation/geo";
+import { typedHouseNumber } from "./houseNumber";
 import { normalizeText, textScore } from "./textMatch";
 
 // ---------------------------------------------------------------------------
@@ -70,11 +71,21 @@ export function rankResults({ query, focus, zoom, local, remote, category }: Ran
   for (const m of local) {
     scored.push({ place: m.place, score: 0.55 * m.text + 0.35 * closeness(m.meters) });
   }
+  // Une adresse complète se compare **ville comprise** : « Hauptstraße 12
+  // Augsburg » donnait la même note à toutes les Hauptstraße 12, et la plus
+  // proche passait devant celle d'Augsbourg.
+  const fullText = (place: Place) => (place.address ? 0.95 * textScore(query, `${place.name} ${place.address}`) : 0);
+  const complete = typedHouseNumber(query) !== null && (remote ?? []).some((place) => fullText(place) > 0);
   (remote ?? []).forEach((place, i) => {
     // Photon a déjà jugé que le lieu répond (adresses, numéros, noms d'autres
     // langues) : son avis compte au moins pour 0,6, et son rang s'y ajoute.
-    const text = Math.max(0.6, textScore(query, place.name));
-    scored.push({ place, score: 0.55 * text + 0.35 * closeness(distance(focus, place)) + 0.2 * (1 - i / 20) });
+    const full = fullText(place);
+    const text = Math.max(0.6, textScore(query, place.name), full);
+    // Une adresse d'une autre ville, quand la bonne est dans la liste.
+    const wrongTown = complete && place.address && text === 0.6 && full === 0 && !place.missingNumber ? 0.4 : 0;
+    // La bonne porte avant la rue qui ne la connaît pas (`houseNumber.ts`).
+    const wrongDoor = place.missingNumber ? 0.1 : 0;
+    scored.push({ place, score: 0.55 * text + 0.35 * closeness(distance(focus, place)) + 0.2 * (1 - i / 20) - wrongDoor - wrongTown });
   });
   scored.sort((a, b) => b.score - a.score);
   for (const { place } of scored) pushUnique(out, place);

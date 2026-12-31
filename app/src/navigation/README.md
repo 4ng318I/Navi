@@ -75,7 +75,7 @@ Et le sous-dossier `car/`, qui tient toute la navigation voiture :
 | `car/proposals.ts` | Les trois propositions, et pourquoi il n'y en a parfois qu'une. |
 | `car/tolls.ts` | Le prix du péage, quand il est officiellement publié. |
 | `car/radars.ts` | Les radars du parcours, et le seul son de l'application. |
-| `voicePhrases.ts` | Les phrases prononcées en espagnol, italien, portugais et allemand. |
+| `strings.es.ts`, `strings.de.ts` | Les textes du module, à l'écran et à la voix : espagnol et allemand. |
 | `voice.ts` | La voix du guidage voiture : trois crans, deux moteurs, et ce qui se dit. |
 | `transitGuide.ts` | En transports : recalage par le GPS, porte de la montée, chemin quitté. |
 | `car/incidents.ts` | Accidents et véhicules en panne sur le couloir devant (TomTom). |

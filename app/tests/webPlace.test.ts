@@ -160,15 +160,15 @@ describe("candidateFromSelection et placeFromCandidate", () => {
 
 describe("webSearchUrl", () => {
   it("passe la recherche, la région, les réglages de confidentialité et le thème sombre", () => {
-    const url = new URL(webSearchUrl("https://duckduckgo.com/", "macdo évry", { lang: "fr", dark: true }));
+    const url = new URL(webSearchUrl("https://duckduckgo.com/", "macdo évry", { lang: "es", dark: true }));
     const get = (key: string) => url.searchParams.get(key);
     expect(get("q")).toBe("macdo évry");
-    expect(get("kl")).toBe("fr-fr");
+    expect(get("kl")).toBe("es-es");
     expect(get("kae")).toBe("d");
     // Localisation, saisie, IA, publicités, promotions : coupées. Fiche du lieu : gardée.
     expect([get("kat"), get("kac"), get("kbg"), get("kbe"), get("k1"), get("kak"), get("kau")]).toEqual(["-1", "-1", "-1", "0", "-1", "-1", "-1"]);
     expect([get("kg"), get("kd"), get("kz"), get("kbk")]).toEqual(["p", "1", "1", "waze"]);
-    expect(new URL(webSearchUrl("https://duckduckgo.com/", "x", { lang: "en", dark: false })).searchParams.has("kae")).toBe(false);
+    expect(new URL(webSearchUrl("https://duckduckgo.com/", "x", { lang: "de", dark: false })).searchParams.has("kae")).toBe(false);
   });
 });
 

@@ -4,6 +4,7 @@ import { DeadlineError, withDeadline } from "../../services/deadline";
 import { hasNativeRescue, rescuedFetch } from "../../services/native";
 import { distance } from "../geo";
 import { navText } from "../strings";
+import { currentLocale } from "../../i18n";
 import { readTrafficSection, type TrafficSection } from "./carTraffic";
 
 // ---------------------------------------------------------------------------
@@ -314,7 +315,7 @@ async function fetchTomTom(points: LonLat[], options: CarRouteOptions): Promise<
   // La langue des instructions ne sert pas à les afficher — elles sont
   // refabriquées dans `carManeuver.ts` pour suivre le réglage de langue de
   // l'application — mais les noms de rue en dépendent.
-  query.set("language", "fr-FR");
+  query.set("language", currentLocale());
   // Les sections sont demandées une à une : l'API les cumule.
   query.append("sectionType", "tollRoad");
   // Le trafic **sur le parcours** — ralentissements, travaux, fermetures,

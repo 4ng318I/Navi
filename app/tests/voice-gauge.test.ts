@@ -5,16 +5,16 @@ import { corridorBbox, readIncidents } from "../src/navigation/car/incidents";
 import { brightnessTarget } from "../src/services/ambientLight";
 import { setLang } from "../src/i18n";
 
-// Les phrases sont éprouvées en français, la langue de référence.
-setLang("fr");
+// Les phrases sont éprouvées en espagnol, la langue par défaut.
+setLang("es");
 
 describe("voice — ce qui se dit, et quand", () => {
   it("dit les distances comme on les dit", () => {
-    expect(spokenDistance(287)).toBe("290 mètres");
-    expect(spokenDistance(420)).toBe("400 mètres");
-    expect(spokenDistance(1040)).toBe("1 kilomètre");
-    expect(spokenDistance(2400)).toBe("2,5 kilomètres");
-    expect(spokenDistance(12300)).toBe("12 kilomètres");
+    expect(spokenDistance(287)).toBe("290 metros");
+    expect(spokenDistance(420)).toBe("400 metros");
+    expect(spokenDistance(1040)).toBe("1 kilómetro");
+    expect(spokenDistance(2400)).toBe("2,5 kilómetros");
+    expect(spokenDistance(12300)).toBe("12 kilómetros");
   });
 
   it("annonce deux fois une manœuvre : de loin, puis au moment", () => {
@@ -39,8 +39,8 @@ describe("voice — ce qui se dit, et quand", () => {
   });
 
   it("compose la phrase", () => {
-    expect(maneuverSentence("Tournez à gauche", "Rue de Rivoli", 410, false)).toBe("Dans 400 mètres, tournez à gauche, Rue de Rivoli");
-    expect(maneuverSentence("Tournez à gauche", "", 30, true)).toBe("Tournez à gauche");
+    expect(maneuverSentence("Gira a la izquierda", "Calle Mayor", 410, false)).toBe("En 400 metros, gira a la izquierda, Calle Mayor");
+    expect(maneuverSentence("Gira a la izquierda", "", 30, true)).toBe("Gira a la izquierda");
   });
 });
 
@@ -191,11 +191,13 @@ describe("choix de la voix", async () => {
     { name: "fr-fr-x-frb-local", locale: "fr-FR", network: false, installed: true },
     { name: "fr-fr-x-frb-network", locale: "fr-FR", network: true, installed: true },
     { name: "fr-FR-language", locale: "fr-FR", network: false, installed: true },
-    { name: "es-es-x-eea-local", locale: "es-ES", network: false, installed: false },
+    { name: "es-es-x-eea-local", locale: "es-ES", network: false, installed: true },
+    { name: "de-de-x-deb-local", locale: "de-DE", network: false, installed: true },
+    { name: "de-de-x-dec-local", locale: "de-DE", network: false, installed: false },
     { name: "en-gb-x-gba-local", locale: "en-GB", network: false, installed: true },
   ];
-  it("ne garde que les voix déjà téléchargées, sans réseau, rangées par langue", () => {
-    expect(installedVoices(brut).map((v) => v.name)).toEqual(["en-gb-x-gba-local", "fr-fr-x-frb-local"]);
+  it("ne garde que les voix déjà téléchargées, sans réseau, espagnoles et allemandes", () => {
+    expect(installedVoices(brut).map((v) => v.name)).toEqual(["de-de-x-deb-local", "es-es-x-eea-local"]);
   });
 });
 
@@ -205,28 +207,28 @@ describe("la voix parle sa langue", async () => {
   const { carManeuverAction } = await import("../src/navigation/car/carManeuver");
   const gauche = { kind: "turn", modifier: "left", road: "", street: "" } as unknown as Parameters<typeof carManeuverAction>[0];
 
-  it("compose en italien une manœuvre, interface en français", () => {
-    const phrase = inLanguage("it", () => maneuverSentence(navText("car.left"), "Via Roma", 410, false));
-    expect(phrase).toBe("Tra 400 metri, gira a sinistra, Via Roma");
+  it("compose en allemand une manœuvre, interface en espagnol", () => {
+    const phrase = inLanguage("de", () => maneuverSentence(navText("car.left"), "Hauptstraße", 410, false));
+    expect(phrase).toBe("In 400 Metern links abbiegen, Hauptstraße");
     // Et rend la langue de l'interface en sortant.
-    expect(navText("car.left")).toBe("Tournez à gauche");
+    expect(navText("car.left")).toBe("Gira a la izquierda");
   });
 
-  it("met les distances allemandes au datif et garde la virgule hors de l'anglais", () => {
+  it("met les distances allemandes au datif", () => {
     expect(inLanguage("de", () => spokenDistance(2400))).toBe("2,5 Kilometern");
-    expect(inLanguage("en", () => spokenDistance(2400))).toBe("2.5 kilometres");
     expect(inLanguage("es", () => spokenDistance(300))).toBe("300 metros");
   });
 
   it("suit la langue jusque dans les libellés de manœuvre", () => {
     void gauche;
-    expect(inLanguage("pt", () => navText("car.uturn"))).toBe("Faça inversão de marcha");
-    expect(inLanguage("en", () => navText("car.uturn"))).toBe("Make a U-turn");
+    expect(inLanguage("es", () => navText("car.uturn"))).toBe("Da media vuelta");
+    expect(inLanguage("de", () => navText("car.uturn"))).toBe("Bitte wenden");
   });
 
   it("ne reconnaît que les langues qu'on sait écrire", () => {
-    expect(spokenLanguageOf("it-IT")).toBe("it");
-    expect(spokenLanguageOf("fr-CA")).toBe("fr");
-    expect(spokenLanguageOf("pl-PL")).toBeNull();
+    expect(spokenLanguageOf("es-US")).toBe("es");
+    expect(spokenLanguageOf("de-AT")).toBe("de");
+    expect(spokenLanguageOf("fr-CA")).toBeNull();
+    expect(spokenLanguageOf("en-GB")).toBeNull();
   });
 });

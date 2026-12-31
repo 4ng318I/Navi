@@ -40,12 +40,12 @@ const brandFile = () => import("./data/brands.json").then((m) => m.default as st
 
 /**
  * Les langues à charger : celles du téléphone (sans la région), puis les deux
- * de l'interface — un téléphone réglé en anglais avec l'application en
- * français tape « pharmacie » (constaté à l'essai du 3 novembre 2026).
+ * de l'interface — en Allemagne avec l'application en espagnol, on tape
+ * aussi bien « farmacia » que « Apotheke ».
  */
 export function wantedLanguages(tags: readonly string[]): string[] {
   const out: string[] = [];
-  for (const tag of [...tags, "fr", "en"]) {
+  for (const tag of [...tags, "es", "de"]) {
     const base = tag.toLowerCase().split(/[-_]/)[0];
     for (const candidate of [tag.replace("_", "-"), base]) {
       if (!out.includes(candidate) && categoryFiles[`./data/categories/${candidate}.json`]) out.push(candidate);

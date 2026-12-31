@@ -2,12 +2,13 @@ import { CONFIG } from "../config";
 import type { LonLat, Place } from "../types";
 import { groupFromTags } from "../filters";
 import { searchOffline } from "./offline";
-import { currentLang, t } from "../i18n";
+import { currentLang, t, type Lang } from "../i18n";
 import { cleanAddress } from "./webPlace";
 import { hasNativeRescue, osmFetch, rescuedFetch } from "./native";
 import { nominatimTurn } from "./nominatim";
 import { anySignal, timeoutSignal } from "../utils/signals";
 import { normalizeText } from "../search/textMatch";
+import { missingHouseNumber } from "../search/houseNumber";
 
 interface PhotonFeature {
   geometry: { coordinates: [number, number] };
@@ -74,7 +75,8 @@ function transitRawType(key: string, value: string): string {
   return value;
 }
 
-function toPlace(f: PhotonFeature): Place {
+/** `query` : ce qui a été tapé, pour dire quand le numéro de rue n'a pas été trouvé. */
+function toPlace(f: PhotonFeature, query = ""): Place {
   const p = f.properties;
   const [lon, lat] = f.geometry.coordinates;
   const addressParts = [p.housenumber, p.street, p.postcode, p.city].filter(Boolean);
@@ -85,7 +87,14 @@ function toPlace(f: PhotonFeature): Place {
   // Une ville n'est dans aucune ville : sans sa région et son pays, huit « London » se confondent.
   const region = p.city ? [] : [p.state, p.country].filter((part) => part && part !== p.name);
   const transit = !!p.osm_key && !!p.osm_value && (TRANSIT_TAGS[p.osm_key] ?? []).includes(p.osm_value);
+  const missingNumber = missingHouseNumber(query, {
+    // Une porte (`house`, bâtiment sans nom) ou une rue ; pas un commerce ni une ville.
+    isAddress: p.osm_key === "highway" || p.osm_key === "place" ? !!(p.street || p.osm_key === "highway") : !p.name && !!p.street,
+    street: p.osm_key === "highway" ? p.name : p.street,
+    number: p.housenumber,
+  });
   return {
+    ...(missingNumber ? { missingNumber } : {}),
     id: osmRef(p.osm_type, p.osm_id),
     name: p.name || street || addressParts.join(" ") || t("place.unnamed"),
     group: transit ? "transport" : p.osm_key && p.osm_value ? groupFromTags({ [p.osm_key]: p.osm_value }) : null,
@@ -134,7 +143,7 @@ interface NominatimItem {
  * `toPlace` le lit, et ses arrêts, catégories et identifiants OSM sont reconnus
  * comme les autres — une fiche ouverte depuis là retrouve ses horaires.
  */
-export function nominatimToPlace(item: NominatimItem): Place {
+export function nominatimToPlace(item: NominatimItem, query = ""): Place {
   const a = item.address ?? {};
   return toPlace({
     geometry: { coordinates: [Number(item.lon), Number(item.lat)] },
@@ -152,7 +161,7 @@ export function nominatimToPlace(item: NominatimItem): Place {
       osm_key: item.category,
       osm_value: item.type,
     },
-  });
+  }, query);
 }
 
 /**
@@ -177,7 +186,7 @@ async function searchNominatim(query: string, near: LonLat, signal?: AbortSignal
   await nominatimTurn(signal);
   const res = await osmFetch(url, { signal: anySignal([signal, timeoutSignal(CONFIG.SEARCH_NOMINATIM_TIMEOUT_MS)]) });
   if (!res.ok) throw new Error(`Recherche Nominatim échouée (${res.status})`);
-  return ((await res.json()) as NominatimItem[]).map(nominatimToPlace);
+  return ((await res.json()) as NominatimItem[]).map((item) => nominatimToPlace(item, query));
 }
 
 /** Nominatim, ou `null` s'il échoue ou ne trouve rien. Une annulation remonte telle quelle. */
@@ -302,6 +311,13 @@ export interface SearchBias {
 }
 
 /**
+ * La langue demandée à Photon. **Il ne connaît que `default`, `de`, `en` et
+ * `fr`** : pour toute autre — `es` — il refuse la requête (400), et plus aucune
+ * recherche n'aboutirait. `default` rend les noms locaux.
+ */
+const PHOTON_LANG: Record<Lang, string> = { es: "default", de: "de" };
+
+/**
  * L'adresse de la recherche Photon (pure, testée dans `tests/searchBias.test.ts`).
  *
  * Mesuré le 3 novembre 2026 depuis le centre de Paris : sans `zoom` ni
@@ -315,7 +331,7 @@ export interface SearchBias {
 export function photonSearchUrl(query: string, near: LonLat, bias: SearchBias = {}): string {
   const url = new URL(CONFIG.PHOTON_URL);
   url.searchParams.set("q", query);
-  url.searchParams.set("lang", currentLang());
+  url.searchParams.set("lang", PHOTON_LANG[currentLang()]);
   // Plus qu'on n'en montre : une station arrive avec ses quais, son arrêt de
   // bus, ses points d'arrêt — cinq résultats sur huit pour « Opéra ». Réunis
   // (`groupStops`), ils laissent la place aux autres lieux du même nom.
@@ -365,7 +381,7 @@ export async function searchPlacesDetailed(
     });
     if (!res.ok) throw new Error(`Recherche échouée (${res.status})`);
     const data: PhotonResponse = await res.json();
-    return { places: data.features.map(toPlace), degraded: false };
+    return { places: data.features.map((feature) => toPlace(feature, query)), degraded: false };
   } catch (error) {
     if (signal?.aborted) throw error;
     // Vraiment hors ligne (le secours natif a échoué aussi) : droit aux zones téléchargées.

@@ -1,6 +1,6 @@
 # Estado de Navi
 
-Actualizar este archivo al terminar cada tarea. Última actualización: 31-12-2026 (0.2.0-alpha.5).
+Actualizar este archivo al terminar cada tarea. Última actualización: 31-12-2026 (0.2.0-alpha.6).
 
 ## Objetivo
 Conducir con avisos de atascos, accidentes, obras y cortes, sin Google. Uso: móvil con GrapheneOS, sin servicios de Google, sobre un soporte. Zona principal: Alemania.
@@ -12,9 +12,8 @@ Conducir con avisos de atascos, accidentes, obras y cortes, sin Google. Uso: mó
 | Carpeta en el portátil (Windows) | `C:\Users\NEO\Proyectos\Navi` |
 | Repositorio | https://github.com/4ng318I/Navi (rama única `main`) |
 | Original (`upstream`) | https://github.com/Gris-S/my-osm |
-| Descarga del APK de prueba | https://github.com/4ng318I/Navi/actions → última ejecución correcta → `Navi-APK` |
-| Versiones firmadas (desde la tarea 2) | https://github.com/4ng318I/Navi/releases |
-| Clave de TomTom | https://my.tomtom.com → en la app, **Menu › API** |
+| Descarga del APK (versiones firmadas) | https://github.com/4ng318I/Navi/releases |
+| Clave de TomTom | https://my.tomtom.com → en la app, **Menú › API** |
 | Archivo de firma `navi.jks` (tarea 2) | Fuera de la carpeta del proyecto y de GitHub |
 
 **Dentro del proyecto:**
@@ -57,6 +56,10 @@ Conducir con avisos de atascos, accidentes, obras y cortes, sin Google. Uso: mó
   - *Con clave*, si la reevaluación periódica falla (red, cuota, 429) solo se anotaba `car.reevaluate.error`. Pasados **10 minutos** sin datos válidos, el bandeau dice «Tráfico sin actualizar desde hace X min». Cuentan como válidos el cálculo de una ruta con tráfico y cada reevaluación correcta; un fallo no cuenta. El aviso aparece **aunque no llegue una posición nueva** (temporizador propio, `trafficCheckDelay`) y desaparece en cuanto el tráfico vuelve.
   - La decisión es una función pura, `app/src/navigation/car/trafficHealth.ts`. Pruebas en `app/tests/carTrafficWarning.test.ts`, que **renderiza el panel de verdad** (`react-dom/server`): si se quita el aviso del panel, la prueba falla.
   - Comprobado en el navegador, a tamaño de móvil (412 × 915) y sin clave: la navegación arranca directa, no aparece la barra de elección y el aviso se lee en naranja bajo la maniobra, también con la simulación de conducción en marcha. El caso «sin actualizar» no se ha podido ver así: sin clave nunca hay tráfico que caduque.
+- 0.2.0-alpha.6: **zonas negras del mapa, número de casa y solo español y alemán.** Sin probar en el móvil.
+  - *Zonas negras.* No faltan mapas ni otra app: el mapa llega por internet (OpenFreeMap). Si un trozo fallaba al cargar, el motor del mapa (MapLibre) no lo volvía a pedir mientras seguía en pantalla; y si Android decía «sin red» por un momento, se guardaba un trozo vacío como si fuera bueno. Ahora se vuelve a pedir solo, a los 2 s y luego cada vez más espaciado (30 s como mucho), y enseguida al volver la red (`tileRetry.ts`, `missingTiles.ts`, `nativeTiles.ts`). Reproducido y corregido **en el navegador**, con fallos provocados; no se ha comprobado que sea la única causa en el móvil. Sin cobertura y sin zona descargada, el mapa sigue sin poder verse.
+  - *Destino.* Si OpenStreetMap no conoce el número de la casa, la búsqueda devolvía la calle sin decirlo, y el destino caía en mitad de ella. Ahora lo avisa en naranja en la lista, en la ficha y en el panel de ruta. La dirección de la ciudad escrita pasa delante de otra igual más cercana. **La posición exacta sigue dependiendo de OpenStreetMap**: el aviso no la mejora. Posible mejora, sin decidir: buscar las direcciones con TomTom (recibiría lo que se escribe).
+  - *Idiomas.* Español por defecto y alemán, en pantalla, voz y notificaciones. El francés queda solo como referencia para programar (`fr.ts`), no entra en la app. Los nombres del mapa salen como en el lugar («München», no «Munich»).
 
 ## Pendiente, por orden
 
@@ -70,55 +73,53 @@ Conducir con avisos de atascos, accidentes, obras y cortes, sin Google. Uso: mó
 **Hecho:**
 
 - **Con una sola ruta, Start arranca directo.** El arranque sale del `.then()` del cálculo de propuestas, en cuanto se sabe que solo hay una (`useCarNavigation.ts`). No se confunde con la etiqueta «sin peaje»: `proposals.ts` solo devuelve una propuesta cuando el trayecto **más rápido** no cruza ningún peaje (no hay otro camino que ofrecer) o cuando no hay clave de TomTom. Los tres casos están en `app/tests/carStart.test.ts`.
-- **Con varias rutas, un botón grande abajo** («Partir par le plus rapide» / «Go the fastest way», `RouteChoice.tsx`): sale por la más rápida y dice su duración y su peaje. Las burbujas del mapa siguen ahí: comparar es posible, ya no obligatorio.
+- **Con varias rutas, un botón grande abajo** («Ir por la más rápida», `RouteChoice.tsx`): sale por la más rápida y dice su duración y su peaje. Las burbujas del mapa siguen ahí: comparar es posible, ya no obligatorio.
 - **Mientras el GPS da la primera posición, el mapa se centra en la última conocida**, con el zoom de conducción (`drivingCenter` en `carCamera.ts`; `App.tsx` pasa `geolocation.position` al hook). Sin flecha en ese momento: un marcador sobre una posición caducada engaña más de lo que ayuda.
 - El seguimiento con zoom de conducción y la vuelta sola tras mover el mapa con el dedo no se han tocado: ya funcionaban (`RECENTER_AFTER_MS`, 5 s).
 
 **Falta probarlo en el móvil** (ver abajo, «Qué probar en el móvil»).
 
-### 2. Firma definitiva
-Sin ella, cada versión obliga a desinstalar y se pierden la clave y los ajustes. El flujo ya está preparado. La clave la crea el usuario en su ordenador, fuera de la carpeta del proyecto (necesita un JDK):
+### 2. Firma definitiva — hecha
+La primera versión con ella es la [v0.2.0-alpha.5](https://github.com/4ng318I/Navi/releases/tag/v0.2.0-alpha.5). Desde ahí, cada versión nueva sale en **Releases** y se instala encima sin perder la clave ni los ajustes.
 
-```powershell
-keytool -genkeypair -v -keystore navi.jks -alias navi -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Navi"
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\navi.jks")) | Set-Clipboard
-```
-
-En GitHub, **Settings → Secrets and variables → Actions**, crear `NAVI_KEYSTORE_BASE64` (lo copiado) y `NAVI_KEYSTORE_PASSWORD` (la contraseña elegida). Guardar `navi.jks` y la contraseña en dos sitios seguros: si se pierden, no se podrá actualizar la app instalada.
-
-Con los secretos creados, cada versión nueva sale en **Releases**. El primer APK firmado exige desinstalar el de prueba.
-
-**Sigue pendiente.** En la 0.2.0-alpha.5 la ejecución de Actions terminó bien, pero los pasos «Clave de firma» y «Publicar la versión» se saltaron (`if: env.SIGNED == 'true'`) y **no se publicó ninguna Release**: los secretos todavía no existen. Mientras no se creen, el APK solo está en **Actions → Artifacts → Navi-APK**.
+`navi.jks` y su contraseña, guardados en dos sitios seguros y nunca en GitHub: si se pierden, no se podrá actualizar la app instalada. Si faltaran los secretos de GitHub (`NAVI_KEYSTORE_BASE64`, `NAVI_KEYSTORE_PASSWORD`), la ejecución de Actions acaba igual en verde, pero con «Clave de firma» saltada y sin Release.
 
 ### 3. Obras y cortes de las autopistas alemanas
 Fuente: Autobahn GmbH, `https://verkehr.autobahn.de/o/autobahn`, gratis y sin clave (`roadworks`, `warning`, `closure`). Cubre solo autopistas.
 **Por comprobar:** formato actual, acceso desde la app (CORS) y condiciones de uso. Puntos de partida: `app/src/services/traffic.ts`, `useRouteEvents` y la lista de sitios permitidos en `app/src/security.ts`.
 
-### 4. Español
-Añadirlo en `app/src/i18n/` y `app/src/navigation/strings.ts`, incluida la voz.
+### 4. Español — hecho en 0.2.0-alpha.6
+Español y alemán, voz incluida; inglés y francés, fuera.
 
 ### 5. Comprobaciones
 - ¿Cambia de ruta sola cuando aparece un corte?
 - Avisos de radar: en Alemania está prohibido usarlos al conducir. Comprobar si muestran algo allí y dejarlos desactivados.
 - Icono propio, para distinguirla de MY OSM.
 
-## Qué probar en el móvil (0.2.0-alpha.5)
+## Qué probar en el móvil (0.2.0-alpha.6)
+
+### Mapa, destino e idiomas
+
+1. **Idioma.** Al abrir, todo en español. En **Menú › Ajustes › Idioma** solo hay Sistema, Español y Deutsch.
+2. **Voz.** **Menú › Ajustes › Navegación › Voz de los avisos**: pulsa el altavoz junto a una voz. Si no sale ninguna en español, «Descargar voces» (depende del motor de voz del móvil).
+3. **Zonas negras.** Con datos móviles, mueve el mapa por una zona nueva, pon el modo avión unos segundos, muévelo otra vez y quita el modo avión: los trozos oscuros deben rellenarse solos en menos de medio minuto, sin tocar nada.
+4. **Destino.** Busca una dirección que antes caía mal. Si sale en naranja «Sin el número…», OpenStreetMap no conoce esa casa. Si no sale el aviso y aun así cae mal, anota la dirección.
 
 ### Tarea 1 — el mapa se acerca al empezar a conducir
 
 **Sigue sin probarse en el móvil.** Lo que solo se ve conduciendo:
 
-1. **Ruta corta sin autopista de peaje** (lo más habitual). Pon destino, pulsa **Start**: la app no debe enseñar la barra de elección; el mapa se acerca solo a tu posición, en vista de conducción, y aparece la flecha. **Ningún gesto de zoom, ningún toque en el mapa.**
-2. **Ruta larga con peaje** (por ejemplo cruzando Alemania por una autopista francesa de peaje, o cualquier trayecto donde salgan varias burbujas). Abajo debe salir un **botón azul grande** con «Go the fastest way» y, debajo, la duración y el peaje. Al pulsarlo arranca la navegación y el mapa se acerca. Las burbujas de las rutas siguen en el mapa: tocarlas dos veces también arranca, como antes.
+1. **Ruta corta sin autopista de peaje** (lo más habitual). Pon destino, pulsa **Iniciar**: la app no debe enseñar la barra de elección; el mapa se acerca solo a tu posición, en vista de conducción, y aparece la flecha. **Ningún gesto de zoom, ningún toque en el mapa.**
+2. **Ruta larga con peaje** (por ejemplo cruzando Alemania por una autopista francesa de peaje, o cualquier trayecto donde salgan varias burbujas). Abajo debe salir un **botón azul grande** con «Ir por la más rápida» y, debajo, la duración y el peaje. Al pulsarlo arranca la navegación y el mapa se acerca. Las burbujas de las rutas siguen en el mapa: tocarlas dos veces también arranca, como antes.
 3. **Primer arranque con el GPS frío.** Pulsa Start nada más abrir la app: el mapa debe acercarse a la última posición conocida enseguida (sin flecha todavía) y la flecha aparece cuando el GPS responde.
 4. **Mover el mapa con el dedo mientras conduces**: a los 5 segundos sin tocar debe volver solo a la posición.
 
 ### Aviso de tráfico (0.2.0-alpha.5)
 
-1. **Sin clave de TomTom** (quítala en **Menu › API**, o usa un móvil donde no la hayas puesto). Pon destino y pulsa **Start**: la navegación arranca directa y, **bajo la maniobra**, debe verse en naranja con un triángulo «Sans trafic en direct : ni bouchons ni coupures» (en inglés, «No live traffic: jams and closures ignored»). No debe tapar la maniobra ni irse solo: tiene que seguir ahí al cabo de varios minutos y después de un recálculo.
+1. **Sin clave de TomTom** (quítala en **Menú › API**, o usa un móvil donde no la hayas puesto). Pon destino y pulsa **Iniciar**: la navegación arranca directa y, **bajo la maniobra**, debe verse en naranja con un triángulo «Sin tráfico en directo: ni atascos ni cortes». No debe tapar la maniobra ni irse solo: tiene que seguir ahí al cabo de varios minutos y después de un recálculo.
 2. **Al llegar al destino**, el aviso desaparece y el bandeau solo dice que has llegado.
 3. **Con clave correcta**, al empezar **no** debe haber ningún aviso.
-4. **Con clave y sin red** (modo avión a los pocos minutos de salir, o datos cortados): pasados **10 minutos** debe aparecer «Trafic non rafraîchi depuis 10 min», y el número sube cada minuto. Al recuperar la red, en menos de tres minutos (la reevaluación es cada 3) el aviso debe desaparecer solo. Es el punto más largo de probar y el único que no se ha podido ver fuera del móvil.
+4. **Con clave y sin red** (modo avión a los pocos minutos de salir, o datos cortados): pasados **10 minutos** debe aparecer «Tráfico sin actualizar desde hace 10 min», y el número sube cada minuto. Al recuperar la red, en menos de tres minutos (la reevaluación es cada 3) el aviso debe desaparecer solo. Es el punto más largo de probar y el único que no se ha podido ver fuera del móvil.
 
 ## Decisiones tomadas
 - **Sin Android Auto.** Habría que rehacer la navegación en código nativo y Android Auto bloquea las apps de navegación que no vienen de Google Play.

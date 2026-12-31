@@ -1,3 +1,4 @@
+import type { Lang } from "../i18n";
 import type { Place } from "../types";
 
 // ---------------------------------------------------------------------------
@@ -488,10 +489,10 @@ const DUCKDUCKGO_PRIVACY: Record<string, string> = {
  * région suivant la langue (une préférence de pays, pas une localisation) et
  * le thème sombre suivant l'application.
  */
-export function webSearchUrl(base: string, text: string, options: { lang: "fr" | "en"; dark: boolean }): string {
+export function webSearchUrl(base: string, text: string, options: { lang: Lang; dark: boolean }): string {
   const url = new URL(base);
   url.searchParams.set("q", text);
-  url.searchParams.set("kl", options.lang === "fr" ? "fr-fr" : "wt-wt");
+  url.searchParams.set("kl", `${options.lang}-${options.lang}`);
   for (const [key, value] of Object.entries(DUCKDUCKGO_PRIVACY)) url.searchParams.set(key, value);
   if (options.dark) url.searchParams.set("kae", "d");
   return url.toString();

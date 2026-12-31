@@ -255,6 +255,8 @@ export const fr = {
   // Barre de recherche
   "search.placeholder": "Rechercher un lieu ou une adresse",
   "search.clear": "Effacer",
+  "search.noHouseNumber": "Sans le numéro {number} : mène à la rue, pas à la porte",
+  "map.loadError": "La carte ne s'est pas chargée en entier : vérifiez la connexion.",
   "search.brandAll": "Afficher tous les « {brand} »",
   "search.brandHint": "Enseigne, dans la zone visible",
   "search.categoryHint": "Catégorie, dans la zone visible",

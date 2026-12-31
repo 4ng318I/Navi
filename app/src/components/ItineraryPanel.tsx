@@ -492,6 +492,9 @@ function PlacePicker({
               <span className="itinerary-origin-result-text">
                 <span className="itinerary-origin-result-name">{entry.place.name}</span>
                 {entry.place.address && <span className="itinerary-origin-result-addr">{entry.place.address}</span>}
+                {entry.place.missingNumber && (
+                  <span className="search-result-warning">{t("search.noHouseNumber", { number: entry.place.missingNumber })}</span>
+                )}
               </span>
             </button>
           ))}

@@ -158,8 +158,8 @@ export default defineConfig({
       manifest: {
         name: 'Navi',
         short_name: 'Navi',
-        description: 'Carte locale basée sur OpenStreetMap : commerces, horaires, itinéraires.',
-        lang: 'fr',
+        description: 'Mapa basado en OpenStreetMap: comercios, horarios y rutas.',
+        lang: 'es',
         start_url: '/',
         display: 'standalone',
         background_color: '#f4f2ed',

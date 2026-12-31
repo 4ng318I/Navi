@@ -82,9 +82,7 @@ export function stepsOrigin(trip: Trip): string {
 
 /**
  * Le titre d'un trajet dans la liste : sa date courte, puis l'heure du départ
- * (demande explicite). La date suit la langue de l'interface et non la
- * `locale` : « 14/09/26 » en français, « 09/14/26 » en anglais — la locale
- * anglaise est `en-GB` pour les heures de 0 à 24, et écrirait le jour d'abord.
+ * (demande explicite) : « 14/09/26 » en espagnol, « 14.09.26 » en allemand.
  */
 export function tripListTitle(trip: Trip, locale: string): string {
   const at = new Date(trip.startedAt);
@@ -92,7 +90,7 @@ export function tripListTitle(trip: Trip, locale: string): string {
   const day = two(at.getDate());
   const month = two(at.getMonth() + 1);
   const year = two(at.getFullYear() % 100);
-  const date = locale.startsWith("en") ? `${month}/${day}/${year}` : `${day}/${month}/${year}`;
+  const date = [day, month, year].join(locale.startsWith("de") ? "." : "/");
   const time = at.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
   return `${date} · ${time}`;
 }
