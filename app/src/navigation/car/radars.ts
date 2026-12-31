@@ -1,4 +1,6 @@
+import { CONFIG } from "../../config";
 import { projectOnSegment } from "../geo";
+import type { Path } from "../progress";
 import type { CarRoute } from "./carRoute";
 import type { RadarKind } from "./data/radars";
 
@@ -61,7 +63,7 @@ function load() {
 }
 
 /**
- * Les radars posés le long d'un itinéraire, dans l'ordre du parcours.
+ * Les points posés le long d'un tracé, dans l'ordre du parcours.
  *
  * La recherche passe par une grille du tracé plutôt que par une boucle
  * imbriquée : trois mille radars contre cinq mille points de tracé feraient
@@ -69,9 +71,11 @@ function load() {
  * un kilomètre, seuls les segments du voisinage de chaque radar sont examinés,
  * et le travail devient proportionnel au nombre de radars.
  */
-export async function radarsAlong(route: CarRoute): Promise<RouteRadar[]> {
-  const all = await load();
-
+export function pointsAlong<T extends readonly [number, number, ...unknown[]]>(
+  route: Path,
+  all: readonly T[],
+  radius: number,
+): { point: T; atMeters: number }[] {
   const grid = new Map<string, number[]>();
   for (let i = 0; i < route.points.length - 1; i++) {
     const from = route.points[i];
@@ -92,8 +96,9 @@ export async function radarsAlong(route: CarRoute): Promise<RouteRadar[]> {
     }
   }
 
-  const found: RouteRadar[] = [];
-  for (const [lat, lon, kind, kmh] of all) {
+  const found: { point: T; atMeters: number }[] = [];
+  for (const point of all) {
+    const [lat, lon] = point;
     let best = Infinity;
     let at = 0;
     // Le radar peut tomber près d'un segment rangé dans une cellule voisine :
@@ -111,11 +116,23 @@ export async function radarsAlong(route: CarRoute): Promise<RouteRadar[]> {
         }
       }
     }
-    if (best <= RADAR_RADIUS) found.push({ atMeters: at, kind, kmh: kmh > 0 ? kmh : null });
+    if (best <= radius) found.push({ point, atMeters: at });
   }
 
   found.sort((a, b) => a.atMeters - b.atMeters);
   return found;
+}
+
+/** Les radars français posés le long d'un itinéraire, pour l'alerte en roulant. */
+export async function radarsAlong(route: CarRoute): Promise<RouteRadar[]> {
+  // La liste est celle du ministère français : aucun radar allemand. Ceux
+  // d'Allemagne ne se disent qu'avant de partir (`radarsDe.ts`).
+  if (!CONFIG.FRENCH_SOURCES) return [];
+  return pointsAlong(route, await load(), RADAR_RADIUS).map(({ point: [, , kind, kmh], atMeters }) => ({
+    atMeters,
+    kind,
+    kmh: kmh > 0 ? kmh : null,
+  }));
 }
 
 function cellKey(lat: number, lon: number): string {

@@ -3492,6 +3492,25 @@ causes, toutes dans des choix d'origine :
 Le trafic et les stations-service restent affichés au volant (`DRIVING_TYPES` dans
 `App`) ; les stations des tuiles ne sont retirées que si des prix les remplacent.
 
+### Sources françaises et synchronisation, éteintes (0.2.0-alpha.8)
+
+`CONFIG.FRENCH_SOURCES` et `CONFIG.SYNC` sont faux dans Navi (choix de l'utilisateur,
+31 décembre 2026) : ce que ce fichier dit de Bison Futé, de la BAN, de l'IGN, de
+prix-carburants, de Météo-France, des radars et de la synchronisation décrit un code
+**présent mais éteint**. Les tests d'origine le rallument (`vitest.config.ts`) ;
+`tests/frenchSources.test.ts` vérifie que rien ne part. Une nouvelle source limitée à la
+France passe par le même interrupteur. Rallumer `SYNC` demande aussi de remettre dans le
+manifeste Android le lien `myosm-sync:` et le trafic en clair.
+
+### Radars d'Allemagne, avant de partir seulement (0.2.0-alpha.9)
+
+`navigation/car/radarsDe.ts`, liste engendrée par `scripts/build-radars-de.mjs` depuis
+OpenStreetMap (radars) et les tuiles d'OpenFreeMap (route, localité) ; compter une
+demi-heure, le serveur Overpass public refuse souvent. Dits dans le panneau d'itinéraire et posés sur sa carte ; **jamais pendant
+le guidage** : le § 23 al. 1c StVO l'interdit au conducteur. `tests/radarsDe.test.ts` garde
+cette séparation. Les radars qui regardent l'autre sens sont écartés quand OpenStreetMap
+donne le sens (relations `enforcement`) ; sinon ils comptent.
+
 ### Style sombre
 
 `src/styles/appleDark.ts` est **généré, ne pas l'éditer à la main** (6000 lignes).

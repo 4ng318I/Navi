@@ -433,6 +433,7 @@ function DownloadPanelContent({ center, onClose }: Props) {
 
             {detail !== "map" && (
               <>
+                {CONFIG.FRENCH_SOURCES && (<>
                 <label className="download-check">
                   <input
                     type="checkbox"
@@ -453,6 +454,7 @@ function DownloadPanelContent({ center, onClose }: Props) {
                           })}
                   </span>
                 )}
+                </>)}
 
                 <label className="download-check">
                   <input type="checkbox" checked={wiki} onChange={(e) => setWiki(e.target.checked)} />
@@ -473,6 +475,7 @@ function DownloadPanelContent({ center, onClose }: Props) {
               </>
             )}
 
+            {CONFIG.FRENCH_SOURCES && (<>
             {/* L'imagerie hors ligne est celle de l'IGN, donc française : hors
                 de sa couverture la case est grisée, et dit pourquoi. */}
             <label className="download-check">
@@ -499,6 +502,7 @@ function DownloadPanelContent({ center, onClose }: Props) {
                 <span className="settings-hint">{t("download.satelliteOnly", { size: formatBytes(estimate.raster) })}</span>
               </div>
             )}
+            </>)}
 
             <label className="download-check">
               <input type="checkbox" checked={relief} onChange={(e) => setRelief(e.target.checked)} />

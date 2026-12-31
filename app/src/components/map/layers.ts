@@ -946,7 +946,7 @@ export function applyTraffic(map: MLMap, enabled: boolean, events: TrafficEvent[
     map.addSource(TRAFFIC_EVENT_SOURCE_ID, {
       type: "geojson",
       data: trafficToGeoJSON(events),
-      attribution: t("traffic.attribution"),
+      attribution: CONFIG.FRENCH_SOURCES ? t("traffic.attribution") : undefined,
     });
     // Le tronçon concerné d'abord, la pastille par-dessus : c'est elle qu'on
     // clique, et elle doit rester atteignable.

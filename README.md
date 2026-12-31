@@ -19,6 +19,7 @@ Licencia: GPL-3.0-or-later, igual que el original (ver [LICENSE](LICENSE)).
 - La búsqueda avisa cuando no conoce el número de la casa y solo puede llevar a la calle.
 - La app y la voz están solo en alemán; el mapa escribe los nombres como en el lugar.
 - El mapa oscuro tiene más contraste, y al conducir se mantiene la vista por satélite si la elegiste.
+- Antes de salir, la ruta avisa de los radares fijos de Alemania que tiene y de dónde están. Al conducir no se muestran: la ley alemana lo prohíbe.
 - Las gasolineras y el tráfico se ven también durante la navegación en coche.
 - Nombre e identificador propios, para instalarse junto a MY OSM.
 - El APK se genera con GitHub Actions. No se publica la imagen Docker.
@@ -33,7 +34,7 @@ Para tener tráfico, crea una clave gratuita en [TomTom](https://my.tomtom.com) 
 
 - Versión alfa, en pruebas.
 - No funciona con Android Auto: se usa en la pantalla del móvil.
-- Los avisos oficiales de tráfico son solo de Francia. En el resto, los datos vienen de TomTom.
+- El tráfico viene de TomTom. Las fuentes del proyecto original que solo cubren Francia están apagadas, y la sincronización, oculta.
 - La app y la voz están solo en alemán.
 
 ## Desarrollo

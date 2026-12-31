@@ -15,5 +15,8 @@ export default defineConfig({
     include: ["tests/**/*.test.ts"],
     setupFiles: ["tests/setup.ts"],
     environment: "node",
+    // Les tests du projet d'origine portent aussi sur ses sources françaises ;
+    // `tests/frenchSources.test.ts` vérifie qu'elles sont éteintes dans Navi.
+    env: { VITE_FRENCH_SOURCES: "true", VITE_SYNC: "true" },
   },
 });

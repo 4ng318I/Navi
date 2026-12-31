@@ -231,6 +231,7 @@ function banToPlace(feature: BanFeature): Place {
  * barre continue de servir au lieu de ne rien rendre du tout.
  */
 async function searchAddresses(query: string, near: LonLat): Promise<Place[]> {
+  if (!CONFIG.FRENCH_SOURCES) return [];
   const url = new URL(CONFIG.BAN_URL);
   url.searchParams.set("q", query);
   url.searchParams.set("limit", "8");
@@ -267,7 +268,7 @@ export async function geocodeAddress(text: string): Promise<Place | null> {
   if (!cleaned) return null;
   const found = await searchPlaces(cleaned, CONFIG.DEFAULT_CENTER).catch((): Place[] => []);
   if (found[0]) return found[0];
-  if (!/\b\d{5}\b/.test(cleaned) || !navigator.onLine) return null;
+  if (!CONFIG.FRENCH_SOURCES || !/\b\d{5}\b/.test(cleaned) || !navigator.onLine) return null;
   try {
     const url = new URL(CONFIG.BAN_URL);
     url.searchParams.set("q", cleaned);
@@ -429,6 +430,7 @@ export async function reverseGeocode(lon: number, lat: number): Promise<Place | 
   })();
 
   const ban = async () => {
+    if (!CONFIG.FRENCH_SOURCES) return null;
     const url = new URL(CONFIG.BAN_REVERSE_URL);
     url.searchParams.set("lon", String(lon));
     url.searchParams.set("lat", String(lat));

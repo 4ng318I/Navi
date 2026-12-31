@@ -1,6 +1,6 @@
 # Estado de Navi
 
-Actualizar este archivo al terminar cada tarea. Última actualización: 31-12-2026 (0.2.0-alpha.7).
+Actualizar este archivo al terminar cada tarea. Última actualización: 31-12-2026 (0.2.0-alpha.9).
 
 ## Objetivo
 Conducir con avisos de atascos, accidentes, obras y cortes, sin Google. Uso: móvil con GrapheneOS, sin servicios de Google, sobre un soporte. Zona principal: Alemania.
@@ -61,10 +61,24 @@ Conducir con avisos de atascos, accidentes, obras y cortes, sin Google. Uso: mó
   - *Destino.* Si OpenStreetMap no conoce el número de la casa, la búsqueda devolvía la calle sin decirlo, y el destino caía en mitad de ella. Ahora lo avisa en naranja en la lista, en la ficha y en el panel de ruta. La dirección de la ciudad escrita pasa delante de otra igual más cercana. **La posición exacta sigue dependiendo de OpenStreetMap**: el aviso no la mejora. Posible mejora, sin decidir: buscar las direcciones con TomTom (recibiría lo que se escribe).
   - *Idiomas.* Español por defecto y alemán, en pantalla, voz y notificaciones. El francés queda solo como referencia para programar (`fr.ts`), no entra en la app. Los nombres del mapa salen como en el lugar («München», no «Munich»).
 
-- 0.2.0-alpha.7: **el mapa negro al conducir, gasolineras, tráfico y solo alemán.** Pedido tras probar la alpha.6. Sin probar en el móvil.
+- 0.2.0-alpha.7: **el mapa negro al conducir, gasolineras, tráfico y solo alemán.** Pedido tras probar la alpha.6. **Probada en el móvil: «ha funcionado correctamente»** (31-12-2026); el usuario la seguirá probando en viajes.
   - *Mapa negro.* La alpha.6 no lo arregló: la causa principal no era la carga. Al empezar la ruta, la app cambiaba la vista por satélite por el plano oscuro, que casi no tenía contraste, y se acercaba el doble de lo previsto (cuenta hecha con otro tamaño de imagen de mapa), con la imagen a la mitad de nitidez. Ahora se mantiene la vista elegida (el satélite lleva calles y nombres encima), el plano oscuro tiene calles claras, el zoom muestra más camino y la imagen es más nítida. Comparado en el navegador con el mapa real de Augsburg y Kissing.
   - *Gasolineras y tráfico.* La app los ocultaba a propósito al conducir. Ahora se ven. Las gasolineras salen siempre; los precios, si están activados en «Modi» (comprobado: hay precios para Alemania). El color del tráfico sale si la capa está encendida y hay clave de TomTom; **no comprobado, porque hace falta una clave**. Si TomTom lo rechaza, ahora lo dice.
   - *Idioma.* Solo alemán, sin selector.
+- 0.2.0-alpha.8: **revisión completa de la app** (fallos al conducir y limpieza de lo francés). Sin probar en el móvil.
+  - *Salidas y bifurcaciones.* Varios avisos de TomTom («TAKE_EXIT», «ENTRANCE_RAMP», «BEAR_LEFT»…) salían como «Geradeaus weiterfahren» o sin lado. Ahora cada aviso documentado por TomTom tiene su texto, con el número de salida completo («73b»).
+  - *Hora de llegada.* Un atasco que desaparecía seguía contando en la hora de llegada.
+  - *GPS.* Una posición imprecisa (salida de túnel, garaje) ya no provoca un recálculo desde un punto falso, y sin señal sale «Kein genaues GPS-Signal».
+  - *Antes de salir.* Si no hay clave o TomTom no responde, el panel de la ruta dice que el tiempo no cuenta el tráfico.
+  - *Fuentes solo francesas, apagadas y no borradas* (`FRENCH_SOURCES` en `app/src/config.ts`): Bison Futé, direcciones BAN, mapas y fotos del IGN, precios oficiales franceses, avisos de Météo-France y radares. Algunas recibían la posición o la búsqueda. Los precios de gasolina en Alemania vienen de Pumperly y siguen.
+  - *Sincronización, oculta* (elección del usuario): necesita un servidor propio. Con ella se quitan de Android su enlace y el tráfico sin cifrar.
+  - *Idiomas de búsqueda:* 4 de los 69 incluidos (alemán, inglés, español y francés); el APK pesa menos.
+- 0.2.0-alpha.9: **aviso de radares antes de salir.** Sin probar en el móvil.
+  - El panel de la ruta en coche dice «Achtung: X feste Blitzer auf dieser Route» y en qué sitios (distancia, carretera, localidad y límite). También salen en el mapa.
+  - **Al pulsar Start desaparecen, sin avisos ni sonido, y así debe seguir:** en Alemania está prohibido usar avisos de radar al conducir (§ 23 Abs. 1c StVO, 75 € y un punto). Mirarlos antes del viaje está permitido.
+  - Lista del 31 de diciembre de 2026: 5.208 radares; 4.536 con límite y 2.752 con el sentido controlado. Los demás pueden mirar al otro carril. Visto en el navegador con los de la B300 en Augsburg: salen antes de Start y no después.
+  - La lista viene de OpenStreetMap y va dentro de la app, así que la ruta no se envía a nadie. Puede estar incompleta y no incluye radares móviles. Se renueva con `node app/scripts/build-radars-de.mjs`, una o dos veces al año.
+  - Quitado del menú el botón «Einen Kaffee spendieren»: el dinero era para Gris-S. El crédito sigue en «Quellen und Lizenzen».
 
 ## Pendiente, por orden
 
@@ -96,12 +110,32 @@ Fuente: Autobahn GmbH, `https://verkehr.autobahn.de/o/autobahn`, gratis y sin cl
 ### 4. Idioma — hecho en 0.2.0-alpha.7
 Solo alemán, voz incluida. El español se probó en la alpha.6 y se quitó a petición del usuario.
 
-### 5. Comprobaciones
+### 5. Encontrado en la revisión del 31-12-2026, sin hacer
+- Si TomTom falla con la clave puesta (cuota agotada, avería), la app no calcula otra ruta. Debería usar OSRM con el aviso «Kein Live-Verkehr».
+- Si falla la comprobación de la ruta actual, se descarta una ruta mejor aunque exista (`Promise.all` en `useCarNavigation.ts`). Puede tener que ver con los cortes; no confirmado.
+- Los avisos de voz se ponen en cola: «abbiegen» puede llegar tarde detrás de un aviso de atasco (`SpeechPlugin.java`). Falta medirlo en el móvil.
+- La navegación en coche no sigue si la app pasa a segundo plano (una llamada).
+- Actualizar Capacitor a 8.7, React a 19.3.1 y MapLibre a 6.23, cada uno por separado. En `apk/`, `npm audit fix`: los avisos vistos son de herramientas de construcción, no de la app.
+- MY OSM (original): revisado el 31-12-2026, sin nada nuevo que incorporar.
+
+### 6. Comprobaciones
 - ¿Cambia de ruta sola cuando aparece un corte?
-- Avisos de radar: en Alemania está prohibido usarlos al conducir. Comprobar si muestran algo allí y dejarlos desactivados.
 - Icono propio, para distinguirla de MY OSM.
 
-## Qué probar en el móvil (0.2.0-alpha.7)
+## Qué probar en el móvil (0.2.0-alpha.9)
+
+### Radares antes de salir
+
+1. Pon un destino en coche por una carretera donde conozcas un radar fijo. Bajo la duración debe salir en naranja «Achtung: … Blitzer auf dieser Route», con la lista de sitios, y el radar en el mapa.
+2. Pulsa **Start**: el aviso y los radares deben desaparecer.
+
+### Revisión de la alpha.8
+
+1. **Salida de autopista.** Al acercarse a la salida debe decir «Ausfahrt …» (con número si lo tiene), nunca «Geradeaus weiterfahren».
+2. **GPS.** En un garaje o túnel, a los pocos segundos debe salir en naranja «Kein genaues GPS-Signal…», y quitarse sola al recuperar la señal, sin recalcular a un sitio raro.
+3. **Tráfico.** Con la clave puesta, el panel de la ruta no debe mostrar «Kein Live-Verkehr». Si sale, TomTom no ha respondido.
+4. **Menús.** En **Menü › API** solo quedan TomTom y Mapillary, y ya no está «Synchronisation».
+5. **Gasolineras.** Los precios siguen saliendo.
 
 ### Mapa al conducir, gasolineras, tráfico e idioma
 

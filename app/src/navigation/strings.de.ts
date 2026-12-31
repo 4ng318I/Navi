@@ -278,6 +278,7 @@ export const de: NavDict = {
   "car.trafficDelay": "+{minutes} min durch Verkehr",
 
   "car.noLiveTraffic": "Kein Live-Verkehr: ohne Staus und Sperrungen",
+  "car.gpsLost": "Kein genaues GPS-Signal",
   "car.trafficStale": "Verkehr seit {minutes} min nicht aktualisiert",
   "car.then": "dann",
   "car.lanes": "Zu nutzende Fahrspuren",
@@ -351,6 +352,12 @@ export const de: NavDict = {
   "car.enterMotorway": "Auf die Autobahn fahren",
   "car.exit": "Ausfahrt nehmen",
   "car.exitNumbered": "Ausfahrt {exit}",
+  "car.exitLeft": "Ausfahrt links nehmen",
+  "car.exitLeftNumbered": "Ausfahrt {exit} links nehmen",
+  "car.ramp": "Auffahrt nehmen",
+  "car.ferry": "Fähre nehmen",
+  "car.parallelRoad": "Auf die Parallelfahrbahn wechseln",
+  "car.mainRoad": "Auf die Hauptfahrbahn wechseln",
 
   "car.errorNoRoute": "Keine Straßenroute zwischen diesen Punkten.",
   "car.errorService": "Routendienst nicht verfügbar ({status}).",

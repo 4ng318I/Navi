@@ -142,6 +142,23 @@ export function bearingAround(route: CarRoute, meters: number): number {
   return bearing(behind, ahead);
 }
 
+/**
+ * Au-delà de ce rayon d'incertitude, le relevé ne suffit pas à dire qu'on est
+ * arrivé, et le bandeau prévient que la position est douteuse.
+ */
+export const WEAK_FIX_METERS = 100;
+
+/**
+ * Vrai quand l'écart au tracé s'explique par l'imprécision du relevé seule.
+ *
+ * À la sortie d'un tunnel ou d'un parking, le téléphone annonce volontiers une
+ * position à huit cents mètres près : elle n'est pas la preuve qu'on a quitté
+ * la route, et recalculer de là fait partir d'un endroit où l'on n'est pas.
+ */
+export function isDoubtfulFix(progress: CarProgress, accuracy: number): boolean {
+  return isOffRoute(progress) && progress.offsetMeters <= accuracy;
+}
+
 /** Vrai quand la position s'est écartée de la chaussée suivie. */
 export function isOffRoute(progress: CarProgress): boolean {
   return progress.offsetMeters > CAR_OFF_ROUTE_METERS;

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { WhenAt } from "./WhenAt";
-import { ArrowDown, ArrowUp, Bike, Briefcase, Car, ChevronDown, ChevronRight, Footprints, Home, LocateFixed, MousePointerClick, Plus, Search, TrainFront, TriangleAlert, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Bike, Briefcase, Camera, Car, ChevronDown, ChevronRight, Footprints, Home, LocateFixed, MousePointerClick, Plus, Search, TrainFront, TriangleAlert, X } from "lucide-react";
 import { CONFIG, maxWaypoints, type TravelMode } from "../config";
 import type { LonLat, Place, RouteResult, RouteStop, StopEdit, TripWhen } from "../types";
 import { trafficWhen, type TrafficEvent } from "../services/traffic";
@@ -17,7 +17,7 @@ import { HOME_WORK_ROLES, type HomeWork, type HomeWorkRole } from "../hooks/useH
 import { StartNavigationButton } from "../navigation";
 import { formatDistance, formatDuration } from "../utils/format";
 import { formatClock, isOtherClock } from "../utils/clock";
-import { currentLocale, t, useI18n, type TranslationKey } from "../i18n";
+import { currentLocale, t, tp, useI18n, type TranslationKey } from "../i18n";
 import { useBackClose } from "../hooks/useBackClose";
 
 const MODES: { id: TravelMode; icon: typeof Car; label: TranslationKey }[] = [
@@ -541,12 +541,16 @@ interface ItineraryPanelProps {
    * doit pas en dépendre pour rester compilable si le dossier disparaît.
    */
   liveEta?: { durationSeconds: number; distanceMeters: number } | null;
+  /** La durée en voiture affichée ne connaît pas le trafic : le panneau le dit. */
+  noLiveTraffic?: boolean;
   /**
    * Les événements officiels (Bison Futé) sur le trajet en voiture : accident,
    * obstacle, travaux, circulation modifiée — récents ou graves seulement
    * (`eventsOnRoute`). Dits sous la durée, avant de partir.
    */
   routeEvents?: { at: number; events: { event: TrafficEvent }[] };
+  /** Les radars fixes sur le trajet en voiture, avant de partir (`navigation/car/radarsDe.ts`). */
+  routeRadars?: { atMeters: number; light: boolean; kmh: number | null; road: string; place: string }[];
   /**
    * « Partir plus tard » (demande explicite, 13 octobre 2026) : l'heure de
    * départ ou d'arrivée voulue, `null` pour maintenant. `whenChoices` dit ce
@@ -590,7 +594,9 @@ export function ItineraryPanel({
   onMoveStop,
   route,
   liveEta,
+  noLiveTraffic,
   routeEvents,
+  routeRadars,
   when,
   onWhenChange,
   whenChoices,
@@ -827,6 +833,12 @@ export function ItineraryPanel({
               les deux — le bloc entier est déjà réservé aux modes routiers — et
               les transports ont leur propre bouton, dans le trajet retenu. */}
           <StartNavigationButton mode={mode} onStart={onStartNavigation} />
+          {noLiveTraffic && (
+            <p className="itinerary-no-traffic" role="status">
+              <TriangleAlert size={14} aria-hidden="true" />
+              {t("itinerary.noLiveTraffic")}
+            </p>
+          )}
           {/* Pour une autre heure que maintenant : le départ et l'arrivée que
               cela donne, au trafic habituel de ce jour et de cette heure. Tant
               que TomTom n'a pas répondu, la durée affichée est celle d'OSRM,
@@ -838,6 +850,29 @@ export function ItineraryPanel({
                 arrive: formatClock(new Date(when.kind === "arrive" ? when.at : when.at + liveEta.durationSeconds * 1000)),
               })}
             </p>
+          )}
+          {mode === "driving" && routeRadars && routeRadars.length > 0 && (
+            <div className="itinerary-radars" role="status">
+              <p>
+                <Camera size={15} aria-hidden="true" />
+                {tp("radars.title", routeRadars.length)}
+              </p>
+              <ol>
+                {routeRadars.map((radar) => (
+                  <li key={radar.atMeters}>
+                    <span>{formatDistance(radar.atMeters)}</span>
+                    {[
+                      radar.road,
+                      radar.place,
+                      radar.light ? t("radars.light") : radar.kmh !== null && t("radars.limit", { kmh: radar.kmh }),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || t("radars.speed")}
+                  </li>
+                ))}
+              </ol>
+              <small>{t("radars.note")}</small>
+            </div>
           )}
           {/* Ce que Bison Futé signale sur ce trajet (demande du 3 décembre
               2026) : trois lignes au plus, la plus proche d'abord. */}

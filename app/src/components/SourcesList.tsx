@@ -54,6 +54,9 @@ const GROUPS: { title: TranslationKey; entries: SourceEntry[] }[] = [
   },
 ];
 
+/** Les sources éteintes avec `CONFIG.FRENCH_SOURCES` : ce qui ne sert pas ne se crédite pas. */
+const FRENCH_ENTRIES = new Set<TranslationKey>(["sources.role.idfm", "sources.role.ban", "sources.role.meteofrance", "sources.role.bisonfute", "sources.role.ign"]);
+
 export function SourcesList() {
   const { t } = useI18n();
   return (
@@ -67,7 +70,7 @@ export function SourcesList() {
         <section key={group.title} className="sources-group">
           <h3>{t(group.title)}</h3>
           <ul className="sources-list">
-            {group.entries.map((entry) => (
+            {group.entries.filter((entry) => CONFIG.FRENCH_SOURCES || !FRENCH_ENTRIES.has(entry.role)).map((entry) => (
               <li key={entry.name}>
                 <a href={entry.url} target="_blank" rel="noreferrer">
                   {entry.name}

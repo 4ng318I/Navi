@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { speedLimitAt, type CarRoute } from "./carRoute";
-import type { CarProgress } from "./carProgress";
+import { WEAK_FIX_METERS, type CarProgress } from "./carProgress";
 import type { NavFix } from "../useNavPosition";
 
 // ---------------------------------------------------------------------------
@@ -145,4 +145,26 @@ export function useSpeedState(
   }
 
   return useMemo(() => ({ kmh, limitKmh, over: over.over, stale }), [kmh, limitKmh, over.over, stale]);
+}
+
+/**
+ * Silence du GPS au-delà duquel le bandeau prévient. Plus long que pour le
+ * compteur, qui pâlit seulement : une phrase au volant ne doit pas clignoter.
+ */
+export const GPS_LOST_MS = 6000;
+
+/**
+ * Vrai quand aucun relevé n'arrive plus, ou que le dernier est trop imprécis.
+ *
+ * L'instruction et sa distance restent à l'écran, figées : sans le dire, elles
+ * passaient pour celles du moment.
+ */
+export function useGpsLost(fix: NavFix | null, running: boolean): boolean {
+  const [lostFix, setLostFix] = useState<NavFix | null>(null);
+  useEffect(() => {
+    if (!running || !fix) return;
+    const timer = window.setTimeout(() => setLostFix(fix), Math.max(0, fix.at + GPS_LOST_MS - Date.now()) + 50);
+    return () => window.clearTimeout(timer);
+  }, [running, fix]);
+  return running && fix !== null && (lostFix === fix || fix.accuracy > WEAK_FIX_METERS);
 }

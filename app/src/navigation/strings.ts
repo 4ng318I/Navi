@@ -348,6 +348,7 @@ const fr = {
   // **courtes** — elles se lisent au volant, d'un coup d'œil, et une ligne de
   // plus dans le bandeau pousse la manœuvre vers le bas.
   "car.noLiveTraffic": "Sans trafic en direct : ni bouchons ni coupures",
+  "car.gpsLost": "Pas de signal GPS précis",
   "car.trafficStale": "Trafic non rafraîchi depuis {minutes} min",
   "car.then": "puis",
   "car.lanes": "Voies à emprunter",
@@ -425,6 +426,12 @@ const fr = {
   "car.enterMotorway": "Prenez l'autoroute",
   "car.exit": "Prenez la sortie",
   "car.exitNumbered": "Sortie {exit}",
+  "car.exitLeft": "Prenez la sortie à gauche",
+  "car.exitLeftNumbered": "Sortie {exit} à gauche",
+  "car.ramp": "Prenez la bretelle",
+  "car.ferry": "Prenez le ferry",
+  "car.parallelRoad": "Passez sur la voie parallèle",
+  "car.mainRoad": "Rejoignez la chaussée principale",
 
   // Erreurs
   "car.errorNoRoute": "Aucun itinéraire routier entre ces points.",

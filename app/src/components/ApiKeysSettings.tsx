@@ -1,3 +1,4 @@
+import { CONFIG } from "../config";
 import { useEffect, useState } from "react";
 import { Check, ExternalLink, Eye, EyeOff, LoaderCircle, RotateCcw, TriangleAlert, X } from "lucide-react";
 import { t, useI18n, type TranslationKey } from "../i18n";
@@ -99,6 +100,9 @@ const GROUPS: {
   },
 ];
 
+/** Les clés qui ne servent qu'en France : pas de champ quand ces sources sont éteintes. */
+const FRENCH_KEYS = new Set<ApiKeyId>(["idfm", "meteofranceApiKey"]);
+
 export function ApiKeysSettings() {
   useI18n();
   // L'abonnement au magasin : une suppression doit redessiner la ligne, et
@@ -110,7 +114,7 @@ export function ApiKeysSettings() {
       <p className="settings-hint">{t("apikeys.intro")}</p>
 
       <div className="apikeys">
-        {GROUPS.map((group) => (
+        {GROUPS.filter((group) => CONFIG.FRENCH_SOURCES || !FRENCH_KEYS.has(group.ids[0])).map((group) => (
           <section key={group.title} className="apikey-group">
             <h3 className="apikey-group-title">{t(group.title)}</h3>
             <p className="apikey-group-hint">{t(group.hint)}</p>

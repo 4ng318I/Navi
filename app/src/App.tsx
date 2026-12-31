@@ -32,7 +32,7 @@ import { reverseGeocode } from "./services/geocode";
 // Navigation guidée pas à pas — voir `src/navigation/README.md`. Tout tient
 // dans ce dossier ; l'application ne fait que l'appeler, lui donner un parcours
 // et passer deux valeurs à la carte.
-import { CarNavigationPanel, NavigationPanel, TransitNavigationPanel, collapseTransitPanel, useCarEta, useRouteEvents, pathThrough, useCarNavigation, hasLiveEngine, withMargin, useNavigation, RunButton, RunPanel, useNavDockClearance, useNavBannerBottom, crampedLevel, useResumeTrip, alreadyThere, ResumePrompt, useRunModeEnabled, useRunSession, useTransitNavigation } from "./navigation";
+import { CarNavigationPanel, NavigationPanel, TransitNavigationPanel, collapseTransitPanel, useCarEta, useRouteEvents, useRouteRadars, pathThrough, useCarNavigation, hasLiveEngine, withMargin, useNavigation, RunButton, RunPanel, useNavDockClearance, useNavBannerBottom, crampedLevel, useResumeTrip, alreadyThere, ResumePrompt, useRunModeEnabled, useRunSession, useTransitNavigation } from "./navigation";
 import { CONFIG } from "./config";
 import type { LonLat, Place, RouteStop } from "./types";
 import "./App.css";
@@ -231,7 +231,7 @@ export default function App() {
     return () => setFollowedJourney(null);
   }, [followedJourney]);
 
-  const carEta = useCarEta(routePoints, itineraryOpen && routeMode === "driving" && !carNav.active, when);
+  const { route: carEta, failed: carEtaFailed } = useCarEta(routePoints, itineraryOpen && routeMode === "driving" && !carNav.active, when);
   // Les événements officiels sur ce trajet (`useRouteEvents`), cherchés sur le
   // tracé que la navigation suivra — celui de TomTom dès qu'il est là, qui
   // contourne les bouchons —, sinon sur celui du panneau.
@@ -243,6 +243,8 @@ export default function App() {
     [itineraryOpen, routeMode, carNav.active, carEta, route],
   );
   const routeEvents = useRouteEvents(drivingPath);
+  // Les radars fixes d'Allemagne, avant de partir seulement : `drivingPath` est nul en route.
+  const routeRadars = useRouteRadars(drivingPath);
 
   const detailsRef = useRef(details);
   detailsRef.current = details;
@@ -540,7 +542,7 @@ export default function App() {
   const underway =
     (carNav.active && carNav.status !== "arrived") || (navigation.active && navigation.status !== "arrived") || transitNav.active;
   const appUpdate = useDailyUpdate();
-  useEffect(startSync, []);
+  useEffect(() => (CONFIG.SYNC ? startSync() : undefined), []);
   const resume = useResumeTrip(underway && lastStop?.kind === "place" ? routeMode : null, underway && lastStop?.kind === "place" ? lastStop.place : null);
   // « Reprendre » rouvre l'itinéraire, puis démarre dès que le parcours est
   // prêt — une minute au plus : sans réseau, on ne part pas par surprise plus tard.
@@ -1121,6 +1123,7 @@ export default function App() {
         // au même endroit ne diraient rien de plus.
         userLocation={navigation.active || carNav.active || run.active ? null : geolocation.position}
         routeStops={stopMarkers}
+        routeRadars={routeRadars}
         picking={editingStop !== null}
         // Le trajet guidé prime : il peut avoir été recalculé en route, et
         // c'est celui-là qu'on suit. **Pendant le choix d'un trajet voiture,
@@ -1289,6 +1292,7 @@ export default function App() {
           // connaît le trafic est déjà là, et n'en montre pas l'échec.
           route={route ?? carEta?.result ?? null}
           routeEvents={routeEvents}
+          routeRadars={routeRadars}
           // La durée en voiture porte sa marge (`withMargin`), que le calcul
           // vienne de TomTom ou, sans clé, d'OSRM.
           liveEta={
@@ -1298,6 +1302,8 @@ export default function App() {
                 ? { durationSeconds: withMargin(route.durationSeconds), distanceMeters: route.distanceMeters }
                 : null
           }
+          // Sans clé ou sans réponse de TomTom, la durée ignore le trafic : le dire avant de partir.
+          noLiveTraffic={routeMode === "driving" && !carEta && (carEtaFailed || !hasLiveEngine())}
           when={when}
           onWhenChange={setWhen}
           // En transports, toujours ; une heure d'arrivée seulement sans étape
