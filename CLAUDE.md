@@ -1,3 +1,14 @@
+# Navi (fork de MY OSM)
+
+Reglas de este fork; prevalecen sobre las del original, que siguen debajo:
+
+- La versión sigue su propia línea, `0.2.0-alpha.N`, en `app/package.json`.
+- El APK lo construye GitHub Actions (`.github/workflows/apk.yml`). No se publica la imagen Docker.
+- Identificador: `io.github.x4ng318i.navi`. El paquete Java sigue siendo `org.osmlocal.plans`, para poder incorporar cambios del original.
+- Cambios pequeños y aislados, para no complicar esas incorporaciones. Mantener el crédito a Gris-S y la GPL.
+
+---
+
 # MY OSM — consignes pour Claude
 
 - **Plan du projet :** voir `README.md` à la racine.

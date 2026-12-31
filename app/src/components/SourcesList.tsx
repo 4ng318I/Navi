@@ -83,9 +83,12 @@ export function SourcesList() {
       ))}
       <p className="sources-app">
         <a href={CONFIG.PROJECT_URL} target="_blank" rel="noreferrer">
-          MY OSM
+          Navi
         </a>{" "}
-        — {t("sources.app")}
+        — {t("sources.app")}{" "}
+        <a href="https://github.com/Gris-S/my-osm" target="_blank" rel="noreferrer">
+          MY OSM (Gris-S)
+        </a>
       </p>
     </div>
   );

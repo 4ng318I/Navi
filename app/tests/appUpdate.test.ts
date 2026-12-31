@@ -2,22 +2,22 @@ import { describe, expect, it } from "vitest";
 import { installedByHand, newerRelease } from "../src/services/appUpdate";
 
 const release = (tag: string, ...names: string[]) => ({ tag_name: tag, assets: names.map((name) => ({ name })) });
-const REPO = "https://github.com/Gris-S/my-osm/releases";
+const REPO = "https://github.com/4ng318I/Navi/releases";
 
 describe("mise à jour de l'application", () => {
   const releases = [
-    release("v0.1.0-alpha.99", "MY-OSM-0.1.0-alpha.99.apk"),
-    release("v0.1.0-alpha.142", "MY-OSM-0.1.0-alpha.142.apk", "MY-OSM-0.1.0-alpha.142-no-music.apk"),
-    release("v0.1.0-alpha.141", "MY-OSM-0.1.0-alpha.141.apk"),
+    release("v0.1.0-alpha.99", "Navi-0.1.0-alpha.99.apk"),
+    release("v0.1.0-alpha.142", "Navi-0.1.0-alpha.142.apk", "Navi-0.1.0-alpha.142-no-music.apk"),
+    release("v0.1.0-alpha.141", "Navi-0.1.0-alpha.141.apk"),
   ];
 
   it("propose la plus récente, dans l'édition installée", () => {
     expect(newerRelease(releases, "0.1.0-alpha.137", true)).toEqual({
       version: "0.1.0-alpha.142",
-      url: `${REPO}/download/v0.1.0-alpha.142/MY-OSM-0.1.0-alpha.142.apk`,
+      url: `${REPO}/download/v0.1.0-alpha.142/Navi-0.1.0-alpha.142.apk`,
     });
     expect(newerRelease(releases, "0.1.0-alpha.137", false)?.url).toBe(
-      `${REPO}/download/v0.1.0-alpha.142/MY-OSM-0.1.0-alpha.142-no-music.apk`
+      `${REPO}/download/v0.1.0-alpha.142/Navi-0.1.0-alpha.142-no-music.apk`
     );
   });
 

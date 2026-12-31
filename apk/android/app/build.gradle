@@ -25,7 +25,7 @@ android {
         includeInBundle = false
     }
     defaultConfig {
-        applicationId "org.osmlocal.plans"
+        applicationId "io.github.x4ng318i.navi"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode appVersionCode

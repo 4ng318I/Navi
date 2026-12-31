@@ -1,6 +1,6 @@
 {
-  "appId": "org.osmlocal.plans",
-  "appName": "MY OSM",
+  "appId": "io.github.x4ng318i.navi",
+  "appName": "Navi",
   "webDir": "../app/dist",
   "android": {},
   "server": {

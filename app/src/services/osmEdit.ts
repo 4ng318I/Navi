@@ -421,7 +421,7 @@ export async function createPlace(
   onStep: (step: SendStep) => void
 ): Promise<{ node: number; changeset: number }> {
   onStep("changeset");
-  const changesetTags = { created_by: `MY OSM ${version}`, comment: `Add ${tags.name ?? "place"}` };
+  const changesetTags = { created_by: `Navi ${version}`, comment: `Add ${tags.name ?? "place"}` };
   const changeset = Number(await call(token, "PUT", "/changeset/create", `<osm><changeset>${tagsXml(changesetTags)}</changeset></osm>`));
   if (!Number.isFinite(changeset) || changeset <= 0) throw new OsmError("osm.error.http", "changeset id");
   try {

@@ -67,7 +67,7 @@ const fr = {
   // notification permanente et la permission de position en arrière-plan — la
   // WebView est bridée puis déchargée dès que l'écran s'éteint.
   "settings.background.hint":
-    "La navigation s'arrête si l'écran s'éteint ou si vous passez à une autre application : gardez MY OSM au premier plan. L'écran est maintenu allumé pendant tout le trajet.",
+    "La navigation s'arrête si l'écran s'éteint ou si vous passez à une autre application : gardez Navi au premier plan. L'écran est maintenu allumé pendant tout le trajet.",
 
   // Manœuvres. `{name}` est la voie où l'on arrive ; les variantes « …Named »
   // ne servent que lorsqu'elle en porte une.
@@ -259,7 +259,7 @@ const fr = {
   "settings.music.granted": "Accès autorisé",
   "settings.music.manage": "Gérer ou retirer l'accès",
   "settings.music.hint.missing":
-    "Sert uniquement à afficher et contrôler votre musique pendant la navigation. Android demande pour cela d'autoriser MY OSM dans « Accès aux notifications ». Aucune donnée n'est collectée.",
+    "Sert uniquement à afficher et contrôler votre musique pendant la navigation. Android demande pour cela d'autoriser Navi dans « Accès aux notifications ». Aucune donnée n'est collectée.",
   "settings.music.hint.granted":
     "Sert uniquement à afficher et contrôler votre musique pendant la navigation. Aucune donnée n'est collectée.",
   "settings.music.edition": "Télécharger la version avec musique",
@@ -455,7 +455,7 @@ const en: NavDict = {
   "nav.errorDenied": "Location denied — allow it to be guided.",
   "nav.errorOffline": "Route calculation needs a connection. Downloaded maps stay available.",
   "settings.background.hint":
-    "Navigation stops if the screen turns off or you switch to another app: keep MY OSM in the foreground. The screen is kept awake for the whole trip.",
+    "Navigation stops if the screen turns off or you switch to another app: keep Navi in the foreground. The screen is kept awake for the whole trip.",
 
   "step.depart": "Head in the indicated direction",
   "step.departNamed": "Head onto {name}",
@@ -638,7 +638,7 @@ const en: NavDict = {
   "settings.music.granted": "Access allowed",
   "settings.music.manage": "Manage or remove access",
   "settings.music.hint.missing":
-    "Only used to show and control your music during navigation. Android requires allowing MY OSM under “Notification access” for this. No data is collected.",
+    "Only used to show and control your music during navigation. Android requires allowing Navi under “Notification access” for this. No data is collected.",
   "settings.music.hint.granted":
     "Only used to show and control your music during navigation. No data is collected.",
   "settings.music.edition": "Download the edition with music",

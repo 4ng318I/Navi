@@ -38,7 +38,7 @@ export function newerRelease(releases: unknown, current: string, music: boolean)
     const tagRank = rank(tag);
     if (tagRank === null || tagRank <= bestRank) continue;
     const version = tag.replace(/^v/, "");
-    const file = `MY-OSM-${version}${music ? "" : "-no-music"}.apk`;
+    const file = `Navi-${version}${music ? "" : "-no-music"}.apk`;
     const assets = Array.isArray(release.assets) ? (release.assets as { name?: unknown }[]) : [];
     bestRank = tagRank;
     // Les adresses se construisent, elles ne se lisent pas dans la réponse. Sans l'APK de cette édition : la page de la version.
@@ -53,7 +53,7 @@ export function newerRelease(releases: unknown, current: string, music: boolean)
 }
 
 /** L'APK complet de cette même version, pour l'édition sans musique. */
-export const FULL_EDITION_URL = `${CONFIG.PROJECT_URL}/releases/download/v${__APP_VERSION__}/MY-OSM-${__APP_VERSION__}.apk`;
+export const FULL_EDITION_URL = `${CONFIG.PROJECT_URL}/releases/download/v${__APP_VERSION__}/Navi-${__APP_VERSION__}.apk`;
 
 /** Interroge GitHub. Lève si la réponse manque : « à jour » ne se dit pas sans savoir. */
 export async function checkForUpdate(): Promise<AppUpdate | null> {

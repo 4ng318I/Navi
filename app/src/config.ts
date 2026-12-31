@@ -273,9 +273,9 @@ export const CONFIG = {
   TRANSITOUS_SOURCES_URL: "https://transitous.org/sources/",
   // Adresse publique du projet : le contact placé dans les `User-Agent`
   // envoyés aux services. Jamais une adresse personnelle.
-  PROJECT_URL: "https://github.com/Gris-S/my-osm",
+  PROJECT_URL: "https://github.com/4ng318I/Navi",
   // Pas `/releases/latest` : il ignore les pré-versions, et toutes le sont (404 mesuré).
-  RELEASES_API_URL: "https://api.github.com/repos/Gris-S/my-osm/releases?per_page=10",
+  RELEASES_API_URL: "https://api.github.com/repos/4ng318I/Navi/releases?per_page=10",
   // Page de soutien de l'auteur, au bas du menu principal.
   //
   // C'est un **lien**, et surtout pas le bouton que Buy Me a Coffee propose :
@@ -663,7 +663,7 @@ export const CONFIG = {
     // vert pistes et bandes (`fetchCycleways`). Même serveur, même règle.
     TRACE_ATTRIBUTES_URL: "https://valhalla1.openstreetmap.de/trace_attributes",
     BROUTER_URL: "https://brouter.de/brouter",
-    CLIENT_ID: "my-osm",
+    CLIENT_ID: "navi-4ng318i",
   } as const,
 
   // Étapes intermédiaires d'un parcours. Le plafond n'est pas une limite des

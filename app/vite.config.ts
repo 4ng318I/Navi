@@ -156,8 +156,8 @@ export default defineConfig({
       // demander : l'application n'a pas d'état à sauvegarder en cours de route.
       registerType: 'autoUpdate',
       manifest: {
-        name: 'MY OSM — carte locale',
-        short_name: 'MY OSM',
+        name: 'Navi',
+        short_name: 'Navi',
         description: 'Carte locale basée sur OpenStreetMap : commerces, horaires, itinéraires.',
         lang: 'fr',
         start_url: '/',

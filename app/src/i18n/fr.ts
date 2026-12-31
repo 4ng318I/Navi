@@ -40,7 +40,7 @@ export const fr = {
   "geo.denied": "Géolocalisation refusée — autorisez-la dans les réglages du téléphone.",
   "geo.unavailable": "Position indisponible pour le moment.",
   "geo.timeout":
-    "Aucune position trouvée — vérifiez que la localisation est activée, et autorisée pour MY OSM dans les réglages du téléphone.",
+    "Aucune position trouvée — vérifiez que la localisation est activée, et autorisée pour Navi dans les réglages du téléphone.",
 
   // Recherche d'enseigne
   "brand.loading": "recherche…",
@@ -155,7 +155,7 @@ export const fr = {
   "sources.role.ign": "Orthophotographie et courbes de niveau en France",
   "sources.role.esri": "Imagerie satellite",
   "sources.role.mapillary": "Photos de rue",
-  "sources.app": "logiciel libre, sous licence GPL-3.0.",
+  "sources.app": "logiciel libre, sous licence GPL-3.0. Version modifiée de",
   "settings.title": "Paramètres",
   "settings.close": "Fermer",
   "settings.homeWork": "Maison et travail",
@@ -177,7 +177,7 @@ export const fr = {
   "settings.language.hint": "L'application suit la langue de votre appareil.",
 
   // Fenêtre d'accueil, au tout premier lancement (`FirstRunNotice`)
-  "firstRun.title": "Bienvenue dans MY OSM",
+  "firstRun.title": "Bienvenue dans Navi",
   "firstRun.lead": "Deux choses valent une minute avant de commencer.",
   "firstRun.tomtom.title": "Ajoutez une clé TomTom — vivement conseillé",
   "firstRun.tomtom.body":
@@ -702,7 +702,7 @@ export const fr = {
 
   // Fenêtre « Téléchargement »
   "download.title": "Téléchargement",
-  "download.insecure": "Les cartes hors ligne demandent une adresse sûre : ouvrez MY OSM en HTTPS, ou sur localhost depuis la machine qui l'héberge. Sur une adresse http:// du réseau, le navigateur ne permet pas d'enregistrer de zone.",
+  "download.insecure": "Les cartes hors ligne demandent une adresse sûre : ouvrez Navi en HTTPS, ou sur localhost depuis la machine qui l'héberge. Sur une adresse http:// du réseau, le navigateur ne permet pas d'enregistrer de zone.",
   "download.pickArea": "Choisir une zone",
   "download.tap.country": "Touchez un pays pour le choisir. Zoomez pour viser une région.",
   "download.tap.region": "Touchez une région. Dézoomez pour un pays, zoomez pour un département.",
@@ -819,7 +819,7 @@ export const fr = {
   "osm.api.clientId": "Client ID de l'application",
   "osm.api.clientIdPlaceholder": "Identifiant de l'application enregistrée",
   "osm.api.clientIdBuiltIn": "Identifiant fourni avec l'application.",
-  "osm.api.clientIdHelp": "L'identifiant public de MY OSM enregistré sur OpenStreetMap (ce n'est pas un secret).",
+  "osm.api.clientIdHelp": "L'identifiant public de Navi enregistré sur OpenStreetMap (ce n'est pas un secret).",
   "osm.api.register": "Enregistrer l'application sur OpenStreetMap",
   "osm.api.registerHow": "Dans « OAuth 2 applications » : « Confidential application? » décoché ; Redirect URIs, une par ligne : {oob} et {app} ; permissions « Read user preferences » et « Modify the map ».",
   "osm.account.ok": "Connecté : {name}",
@@ -827,17 +827,17 @@ export const fr = {
   "osm.account.none": "Non connecté",
   "osm.account.login": "Se connecter à OSM",
   "osm.account.logout": "Se déconnecter",
-  "osm.account.loginHintApp": "La page d'OSM s'ouvre dans l'application : connectez-vous, autorisez MY OSM, et vous revenez ici.",
+  "osm.account.loginHintApp": "La page d'OSM s'ouvre dans l'application : connectez-vous, autorisez Navi, et vous revenez ici.",
   "osm.account.codeHint": "OSM s'est ouvert dans un onglet. Après l'autorisation, il affiche un code : recopiez-le ici.",
   "osm.account.codePlaceholder": "Code d'autorisation",
   "osm.account.codeSubmit": "Valider",
-  "osm.login.browserHint": "Connectez-vous à OpenStreetMap, puis autorisez MY OSM",
+  "osm.login.browserHint": "Connectez-vous à OpenStreetMap, puis autorisez Navi",
   "osm.error.confidential": "OSM exige un secret : dans l'application enregistrée sur OSM, décochez « Confidential application? », enregistrez, puis reconnectez-vous.",
   "osm.error.codeExpired": "Code refusé : il ne sert qu'une fois et expire vite. Reconnectez-vous pour en obtenir un nouveau.",
   "osm.error.redirect": "Adresse de retour refusée : ajoutez les deux Redirect URIs à l'application enregistrée sur OSM.",
   "osm.error.revoked": "OSM refuse le jeton (connexion retirée). Reconnectez-vous.",
   "osm.error.unreachable": "OpenStreetMap ne répond pas. Réessayez plus tard.",
-  "osm.error.noClientId": "Il manque le Client ID de l'application : enregistrez MY OSM sur openstreetmap.org (fenêtre « API », lien « Enregistrer l'application »), puis collez son Client ID dans la fenêtre « API ».",
+  "osm.error.noClientId": "Il manque le Client ID de l'application : enregistrez Navi sur openstreetmap.org (fenêtre « API », lien « Enregistrer l'application »), puis collez son Client ID dans la fenêtre « API ».",
   "osm.error.http": "OpenStreetMap a refusé la demande.",
   "osm.dialog.title": "Ajouter à OpenStreetMap",
   "osm.dialog.live": "OpenStreetMap — visible par tous",

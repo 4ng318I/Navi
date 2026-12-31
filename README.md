@@ -1,3 +1,25 @@
+# Navi
+
+App de navegación para Android, sin Google, con tráfico en vivo mediante una clave gratuita de TomTom.
+
+**Navi es una versión modificada de [MY OSM](https://github.com/Gris-S/my-osm), de Gris-S.** El trabajo original es suyo;
+este proyecto no está afiliado con él ni avalado por él. Los fallos de Navi se comunican aquí, no en el proyecto original.
+Licencia: GPL-3.0-or-later, igual que el original (ver [LICENSE](LICENSE)).
+
+## Cambios respecto a MY OSM (desde la 0.1.0-alpha.145, diciembre de 2026)
+
+- La ruta en coche aparece en cuanto responde TomTom, sin esperar al servidor OSRM.
+- Un servidor de rutas que no contesta da un aviso a los 20 segundos.
+- El GPS dispone de 45 segundos para encontrar la primera posición.
+- Nombre e identificador propios, para instalarse junto a MY OSM.
+- El APK se genera con GitHub Actions. No se publica la imagen Docker.
+
+---
+
+# README original de MY OSM
+
+Los enlaces de descarga de abajo son los de la app original, no los de Navi.
+
 <div align="center">
 
 <img src="app/public/icon-512.png" alt="" width="128" height="128">

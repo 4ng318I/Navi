@@ -221,7 +221,7 @@ export function rescuedBody(res: CapacitorHttpResponse): BodyInit {
  * « stock User-Agents will not do »).
  */
 export function appUserAgent(): string {
-  return `MY-OSM/${__APP_VERSION__} (+${CONFIG.PROJECT_URL})`;
+  return `Navi/${__APP_VERSION__} (+${CONFIG.PROJECT_URL})`;
 }
 
 /** Ce qu'on sait demander au natif : le sous-ensemble de `RequestInit` dont l'application se sert. */
