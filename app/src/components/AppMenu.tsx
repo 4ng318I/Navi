@@ -338,6 +338,7 @@ export const AppMenu = memo(function AppMenu({ theme, center, credits, auto, aut
                 le bouton livré par Buy Me a Coffee — voir `CONFIG.SUPPORT_URL`.
                 Il ferme le menu comme les autres entrées, pour ne pas le
                 retrouver ouvert en revenant du navigateur. */}
+            {CONFIG.SUPPORT_LINK && (
             <a
               className="app-menu-coffee"
               role="menuitem"
@@ -349,6 +350,7 @@ export const AppMenu = memo(function AppMenu({ theme, center, credits, auto, aut
               <Coffee size={16} />
               {t("menu.coffee")}
             </a>
+            )}
 
             {/* Les crédits des sources, au bas du menu.
                 Ils étaient un bandeau pleine largeur posé sur la carte, qui

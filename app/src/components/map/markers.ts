@@ -3,6 +3,7 @@
 // `MapView.tsx` sans rien changer.
 
 import { CONFIG } from "../../config";
+import { t } from "../../i18n";
 import { safeColor } from "../../utils/safe";
 import type { NavChoice, TrafficIncident } from "../../navigation";
 
@@ -133,6 +134,18 @@ export function incidentElement(incident: TrafficIncident): HTMLDivElement {
   el.setAttribute("aria-label", incident.label);
   el.title = incident.label;
   el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${INCIDENT_ICONS[incident.kind]}</svg>`;
+  return el;
+}
+
+/** Un radar de l'itinéraire qu'on prépare : un panneau rond, avec sa vitesse si on la connaît. */
+export function radarElement(radar: { kmh: number | null; light: boolean }): HTMLDivElement {
+  const el = document.createElement("div");
+  el.className = "route-radar";
+  el.setAttribute("role", "img");
+  el.setAttribute("aria-label", t(radar.light ? "radars.light" : "radars.speed"));
+  el.innerHTML =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3l1.4-2h7.2l1.4 2h3v9.5H4z" fill="#fff"/><circle cx="12" cy="13" r="3" fill="#ff3b30"/></svg>';
+  if (radar.kmh) el.append(Object.assign(document.createElement("b"), { textContent: String(radar.kmh) }));
   return el;
 }
 

@@ -3502,6 +3502,15 @@ prix-carburants, de Météo-France, des radars et de la synchronisation décrit 
 France passe par le même interrupteur. Rallumer `SYNC` demande aussi de remettre dans le
 manifeste Android le lien `myosm-sync:` et le trafic en clair.
 
+### Radars d'Allemagne, avant de partir seulement (0.2.0-alpha.9)
+
+`navigation/car/radarsDe.ts`, liste engendrée par `scripts/build-radars-de.mjs` depuis
+OpenStreetMap (radars) et les tuiles d'OpenFreeMap (route, localité) ; compter une
+demi-heure, le serveur Overpass public refuse souvent. Dits dans le panneau d'itinéraire et posés sur sa carte ; **jamais pendant
+le guidage** : le § 23 al. 1c StVO l'interdit au conducteur. `tests/radarsDe.test.ts` garde
+cette séparation. Les radars qui regardent l'autre sens sont écartés quand OpenStreetMap
+donne le sens (relations `enforcement`) ; sinon ils comptent.
+
 ### Style sombre
 
 `src/styles/appleDark.ts` est **généré, ne pas l'éditer à la main** (6000 lignes).

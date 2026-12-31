@@ -309,6 +309,10 @@ export const CONFIG = {
   // Adresse canonique relevée le 20 septembre 2026 : `/Gris_` redirige (301)
   // vers `/gris_`, en minuscules.
   SUPPORT_URL: "https://buymeacoffee.com/gris_",
+  // Le don va à Gris-S, pas à Navi : le bouton prêtait à confusion et a été retiré
+  // du menu (demande explicite, 31 décembre 2026). Le crédit, lui, reste dans
+  // « Quellen und Lizenzen », et le lien dans le README.
+  SUPPORT_LINK: false,
   // Pages des sources citées dans « Sources et licences » (menu principal).
   ATTRIBUTION_LINKS: {
     osm: "https://www.openstreetmap.org/copyright",

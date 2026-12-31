@@ -16,6 +16,7 @@ export { useCarNavigation } from "./car/useCarNavigation";
 // calcul n'est pas ajouté : il est avancé, et le départ le réutilise.
 export { useCarEta } from "./car/carEta";
 export { useRouteEvents } from "./car/useRouteEvents";
+export { useRouteRadars, type RouteRadarDe } from "./car/radarsDe";
 export { pathThrough } from "./car/incidents";
 export type { CarRoute } from "./car/carRoute";
 export { hasLiveEngine } from "./car/carRoute";

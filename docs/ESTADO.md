@@ -1,6 +1,6 @@
 # Estado de Navi
 
-Actualizar este archivo al terminar cada tarea. Última actualización: 31-12-2026 (0.2.0-alpha.8).
+Actualizar este archivo al terminar cada tarea. Última actualización: 31-12-2026 (0.2.0-alpha.9).
 
 ## Objetivo
 Conducir con avisos de atascos, accidentes, obras y cortes, sin Google. Uso: móvil con GrapheneOS, sin servicios de Google, sobre un soporte. Zona principal: Alemania.
@@ -73,6 +73,12 @@ Conducir con avisos de atascos, accidentes, obras y cortes, sin Google. Uso: mó
   - *Fuentes solo francesas, apagadas y no borradas* (`FRENCH_SOURCES` en `app/src/config.ts`): Bison Futé, direcciones BAN, mapas y fotos del IGN, precios oficiales franceses, avisos de Météo-France y radares. Algunas recibían la posición o la búsqueda. Los precios de gasolina en Alemania vienen de Pumperly y siguen.
   - *Sincronización, oculta* (elección del usuario): necesita un servidor propio. Con ella se quitan de Android su enlace y el tráfico sin cifrar.
   - *Idiomas de búsqueda:* 4 de los 69 incluidos (alemán, inglés, español y francés); el APK pesa menos.
+- 0.2.0-alpha.9: **aviso de radares antes de salir.** Sin probar en el móvil.
+  - El panel de la ruta en coche dice «Achtung: X feste Blitzer auf dieser Route» y en qué sitios (distancia, carretera, localidad y límite). También salen en el mapa.
+  - **Al pulsar Start desaparecen, sin avisos ni sonido, y así debe seguir:** en Alemania está prohibido usar avisos de radar al conducir (§ 23 Abs. 1c StVO, 75 € y un punto). Mirarlos antes del viaje está permitido.
+  - Lista del 31 de diciembre de 2026: 5.208 radares; 4.536 con límite y 2.752 con el sentido controlado. Los demás pueden mirar al otro carril. Visto en el navegador con los de la B300 en Augsburg: salen antes de Start y no después.
+  - La lista viene de OpenStreetMap y va dentro de la app, así que la ruta no se envía a nadie. Puede estar incompleta y no incluye radares móviles. Se renueva con `node app/scripts/build-radars-de.mjs`, una o dos veces al año.
+  - Quitado del menú el botón «Einen Kaffee spendieren»: el dinero era para Gris-S. El crédito sigue en «Quellen und Lizenzen».
 
 ## Pendiente, por orden
 
@@ -115,9 +121,13 @@ Solo alemán, voz incluida. El español se probó en la alpha.6 y se quitó a pe
 ### 6. Comprobaciones
 - ¿Cambia de ruta sola cuando aparece un corte?
 - Icono propio, para distinguirla de MY OSM.
-- Radares: resuelto. Los 3.309 eran de Francia, ninguno de Alemania, y están apagados.
 
-## Qué probar en el móvil (0.2.0-alpha.8)
+## Qué probar en el móvil (0.2.0-alpha.9)
+
+### Radares antes de salir
+
+1. Pon un destino en coche por una carretera donde conozcas un radar fijo. Bajo la duración debe salir en naranja «Achtung: … Blitzer auf dieser Route», con la lista de sitios, y el radar en el mapa.
+2. Pulsa **Start**: el aviso y los radares deben desaparecer.
 
 ### Revisión de la alpha.8
 

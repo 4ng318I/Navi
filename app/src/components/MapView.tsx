@@ -45,7 +45,7 @@ import { useLatest } from "../hooks/useLatest";
 import { applySavedPins, SAVED_PINS_LAYER_ID } from "./map/savedPins";
 import { GEOFILE_TRACE, SAVED_TRACE, runTrace, tracksFeature, useTrace } from "./map/traces";
 import { applyLive, pickLive, useBikesModeEnabled, useFuelLayerOn, useFuelModeEnabled, useLiveItems, useLiveLayer, useShowingChargers, type LiveItem } from "../live";
-import { STOP_COLOR, pinElement, waypointPinElement, streetViewElement, dotElement, choiceBubbleElement, incidentElement, navArrowElement } from "./map/markers";
+import { STOP_COLOR, pinElement, waypointPinElement, streetViewElement, dotElement, choiceBubbleElement, incidentElement, navArrowElement, radarElement } from "./map/markers";
 import { NAV_GLIDE_MIN_MS, NAV_GLIDE_MAX_MS, NAV_GLIDE_JUMP_METERS, NAV_TOUCH_HOLD_MS, NAV_FRAME_SLACK_MS, navTuning, subscribeNavTuning, NAV_CAMERA_EASE_MS, type NavCameraPose, type NavGlide, idleGlide, shortestTurn, lerp, easeInOut, samePose } from "./map/navGlide";
 import { setMapBearing } from "./map/bearing";
 import { retryMissingTiles } from "./map/missingTiles";
@@ -81,6 +81,8 @@ interface MapViewProps {
    * étapes en bleu numérotées. Vide hors itinéraire.
    */
   routeStops: RouteStopMarker[];
+  /** Les radars de l'itinéraire affiché avant le départ ; vide en route. */
+  routeRadars: { lon: number; lat: number; kmh: number | null; light: boolean }[];
   /**
    * Vrai quand le panneau d'itinéraire attend qu'on désigne un point : le clic
    * sert alors à répondre, et une photo de rue ne doit pas le happer.
@@ -178,6 +180,7 @@ export const MapView = memo(function MapView({
   selectedPlace,
   userLocation,
   routeStops,
+  routeRadars,
   picking,
   route,
   theme,
@@ -1141,6 +1144,18 @@ export const MapView = memo(function MapView({
       stopMarkersRef.current = [];
     };
   }, [routeStops]);
+
+  // Les radars du trajet qu'on prépare (`navigation/car/radarsDe.ts`).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const markers = routeRadars.map((radar) =>
+      new maplibregl.Marker({ element: radarElement(radar) }).setLngLat([radar.lon, radar.lat]).addTo(map)
+    );
+    return () => {
+      for (const marker of markers) marker.remove();
+    };
+  }, [routeRadars]);
 
   // Marqueur "position actuelle"
   useEffect(() => {
